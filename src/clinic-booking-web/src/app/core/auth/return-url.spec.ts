@@ -1,4 +1,4 @@
-import { safeReturnUrl } from './return-url';
+import { bookingReturnUrl, safeReturnUrl } from './return-url';
 
 describe('safeReturnUrl', () => {
   it.each(['/', '/specialties', '/specialties/5?tab=a#top', '/a/b/c', '/search?q=%D8%B9'])(
@@ -35,5 +35,20 @@ describe('safeReturnUrl', () => {
 
   it('replaces a very long value with /', () => {
     expect(safeReturnUrl('/' + 'a'.repeat(3000))).toBe('/');
+  });
+});
+
+describe('bookingReturnUrl (D67)', () => {
+  it('accepts the booking page with its steps', () => {
+    expect(bookingReturnUrl('/appointments/new?clinic=1&doctor=7')).toBe('/appointments/new?clinic=1&doctor=7');
+    expect(bookingReturnUrl('/appointments/new')).toBe('/appointments/new');
+  });
+
+  it('refuses any other page and anything unsafe', () => {
+    expect(bookingReturnUrl('/appointments')).toBeNull();
+    expect(bookingReturnUrl('/appointments/new/x')).toBeNull();
+    expect(bookingReturnUrl('/patients')).toBeNull();
+    expect(bookingReturnUrl('//evil.example/appointments/new')).toBeNull();
+    expect(bookingReturnUrl(null)).toBeNull();
   });
 });

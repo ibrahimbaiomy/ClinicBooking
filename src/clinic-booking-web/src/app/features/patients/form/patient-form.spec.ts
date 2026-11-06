@@ -83,6 +83,46 @@ describe('PatientForm (D63)', () => {
 
   afterEach(() => http.verify());
 
+  describe('opened from the booking page ("New patient", D67)', () => {
+    const BOOKING = '/appointments/new?clinic=1&doctor=7&date=2026-07-05';
+    const withReturn = (returnUrl: string) => `/patients/new?returnUrl=${encodeURIComponent(returnUrl)}`;
+
+    it('after the create it returns to the booking with the new patient chosen, the earlier steps kept', async () => {
+      await open(withReturn(BOOKING));
+      await fill();
+
+      await submit();
+      http.expectOne({ method: 'POST', url: PATIENTS_URL }).flush(patient(42, 'سارة', '+201012345678'));
+      await settle();
+
+      expect(toastKeys()).toContain('patients.flash.saved_created');
+      expect(router.url).toBe('/appointments/new?clinic=1&doctor=7&date=2026-07-05&patient=42');
+    });
+
+    it('Cancel goes back to the booking, also without patients.read', async () => {
+      await open(withReturn(BOOKING), ['patients.create']);
+
+      expect(one<HTMLAnchorElement>('#patient-cancel-booking')!.getAttribute('href')).toBe(BOOKING);
+    });
+
+    it('any other returnUrl is ignored: the usual list return', async () => {
+      await open(withReturn('/patients?x=1'));
+      await fill();
+
+      expect(one('#patient-cancel-booking')).toBeNull();
+      await submit();
+      http.expectOne({ method: 'POST', url: PATIENTS_URL }).flush(patient(42, 'سارة', '+201012345678'));
+      await settle();
+      expect(router.url.startsWith('/patients')).toBe(true);
+    });
+
+    it('an unsafe returnUrl is ignored too', async () => {
+      await open(withReturn('//evil.example/appointments/new'));
+
+      expect(one('#patient-cancel-booking')).toBeNull();
+    });
+  });
+
   describe('create', () => {
     it('both fields are required; nothing is sent', async () => {
       await open('/patients/new');

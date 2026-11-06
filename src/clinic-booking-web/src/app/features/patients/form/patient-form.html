@@ -213,7 +213,11 @@
               {{ 'patients.form.save' | transloco }}
             }
           </button>
-          @if (canRead()) {
+          @if (returnTree; as back) {
+            <a id="patient-cancel-booking" cbAction="cancel" [routerLink]="back">
+              {{ 'patients.form.cancel' | transloco }}
+            </a>
+          } @else if (canRead()) {
             <a
               cbAction="cancel"
               routerLink="/patients"

@@ -1,0 +1,212 @@
+<section class="mx-auto max-w-3xl space-y-6">
+  <a
+    routerLink="/appointments"
+    class="inline-block rounded text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+  >
+    {{ 'appointments.book.back' | transloco }}
+  </a>
+  <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.book.title' | transloco }}</h2>
+
+  @if (!canReadPatients()) {
+    <p id="book-no-patients" role="alert" class="rounded-lg bg-amber-50 p-4 text-amber-900">{{ 'appointments.book.needs_patients_read' | transloco }}</p>
+  } @else {
+    <form id="book-form" novalidate class="space-y-6" (submit)="book($event)">
+      <!-- 1. clinic -->
+      <div>
+        <label for="book-clinic" class="mb-1 block text-sm font-medium">{{ 'appointments.fields.clinic' | transloco }}</label>
+        <select
+          id="book-clinic"
+          class="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          (change)="onClinic($event)"
+        >
+          <option value="" [selected]="state().clinic === ''">{{ 'appointments.book.choose_clinic' | transloco }}</option>
+          @for (clinic of clinics(); track clinic.id) {
+            <option [value]="clinic.id" [selected]="clinic.id === state().clinic">{{ clinic.label }}</option>
+          }
+        </select>
+      </div>
+
+      @if (state().clinic !== '') {
+        <!-- 2. doctor -->
+        <div>
+          <label for="book-doctor" class="mb-1 block text-sm font-medium">{{ 'appointments.fields.doctor' | transloco }}</label>
+          <select
+            id="book-doctor"
+            class="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            aria-describedby="book-doctor-error"
+            (change)="onDoctor($event)"
+          >
+            <option value="" [selected]="state().doctor === ''">{{ 'appointments.book.choose_doctor' | transloco }}</option>
+            @for (doctor of doctors(); track doctor.id) {
+              <option [value]="doctor.id" [selected]="doctor.id === state().doctor">{{ doctor.label }}</option>
+            }
+          </select>
+          @if (doctorsIncomplete()) {
+            <p class="mt-1 text-xs text-slate-600">{{ 'appointments.doctors_incomplete' | transloco }}</p>
+          }
+          <div id="book-doctor-error" aria-live="polite">
+            @if (doctorErrorKey(); as key) {
+              <!-- i18n-keys: error.appointment.doctor_not_available, error.appointment.doctor_required -->
+              <p class="mt-1 text-sm text-red-700">{{ key | transloco }}</p>
+            }
+          </div>
+        </div>
+      }
+
+      @if (state().doctor !== '') {
+        <!-- 3. date, 4. free slots -->
+        <div>
+          <label for="book-date" class="mb-1 block text-sm font-medium">{{ 'appointments.fields.date' | transloco }}</label>
+          <input
+            id="book-date"
+            type="date"
+            dir="ltr"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            [value]="state().date"
+            [attr.min]="today()"
+            (change)="onDate($event)"
+          />
+        </div>
+
+        <fieldset class="space-y-2" aria-describedby="book-slot-error">
+          <legend class="text-sm font-medium">{{ 'appointments.book.slots' | transloco }}</legend>
+          @if (slotsLoading()) {
+            <p class="text-slate-600" aria-busy="true">{{ 'appointments.loading' | transloco }}</p>
+          } @else if (slotsErrorKey(); as key) {
+            <!-- i18n-keys: error.unexpected -->
+            <p class="text-sm text-red-700" role="alert">{{ key | transloco }}</p>
+          } @else if (slots().length === 0) {
+            <p id="book-no-slots" class="text-slate-600">{{ 'appointments.book.no_slots' | transloco }}</p>
+          } @else {
+            <div id="book-slots" class="flex flex-wrap gap-2">
+              @for (slot of slots(); track slot.startUtc) {
+                <button
+                  type="button"
+                  class="book-slot rounded-lg border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  [class.border-blue-700]="isChosen(slot)"
+                  [class.bg-blue-700]="isChosen(slot)"
+                  [class.text-white]="isChosen(slot)"
+                  [class.border-slate-300]="!isChosen(slot)"
+                  [class.bg-white]="!isChosen(slot)"
+                  [attr.aria-pressed]="isChosen(slot)"
+                  (click)="choose(slot)"
+                >
+                  {{ slot.startUtc | intl: 'time' }}
+                </button>
+              }
+            </div>
+          }
+          <div id="book-slot-error" aria-live="polite">
+            @if (slotErrorKey(); as key) {
+              <!-- i18n-keys: error.appointment.slot_taken, error.appointment.in_past, error.appointment.too_far_ahead, error.appointment.on_leave, error.appointment.off_grid -->
+              <p class="text-sm text-red-700">{{ key | transloco }}</p>
+            }
+          </div>
+        </fieldset>
+      }
+
+      <!-- 5. patient: depends on no earlier step (D44), so nothing clears it -->
+      <fieldset class="space-y-3" aria-describedby="book-patient-error">
+        <legend class="text-sm font-medium">{{ 'appointments.fields.patient' | transloco }}</legend>
+        @if (patient(); as chosen) {
+          <div id="book-patient" class="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <bdi dir="auto" class="font-medium">{{ chosen.name }}</bdi>
+            <bdi dir="ltr" class="whitespace-nowrap text-sm text-slate-600">{{ chosen.phone | phone }}</bdi>
+            <button
+              id="book-change-patient"
+              type="button"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              (click)="changePatient()"
+            >
+              {{ 'appointments.book.change_patient' | transloco }}
+            </button>
+          </div>
+        } @else {
+          @if (patientMissing()) {
+            <p id="book-patient-missing" class="text-sm text-red-700">{{ 'appointments.book.patient_missing' | transloco }}</p>
+          }
+          <div class="flex flex-wrap items-end gap-2">
+            <div>
+              <label for="book-patient-search" class="mb-1 block text-sm">{{ 'appointments.book.patient_search' | transloco }}</label>
+              <input
+                id="book-patient-search"
+                type="search"
+                maxlength="100"
+                autocomplete="off"
+                dir="auto"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                [value]="searchText()"
+                [attr.placeholder]="'appointments.book.patient_placeholder' | transloco"
+                (input)="onSearchInput($event)"
+                (compositionend)="onSearchInput($event)"
+                (keydown.enter)="onSearchSubmit($event)"
+              />
+            </div>
+            @if (canCreatePatients()) {
+              <a id="book-new-patient" cbAction="add" routerLink="/patients/new" [queryParams]="newPatientParams()">
+                {{ 'appointments.book.new_patient' | transloco }}
+              </a>
+            }
+          </div>
+          @if (searchErrorKey(); as key) {
+            <!-- i18n-keys: error.unexpected -->
+            <p class="text-sm text-red-700" role="alert">{{ key | transloco }}</p>
+          }
+          @if (noResults()) {
+            <p id="book-patient-none" class="text-sm text-slate-600">{{ 'appointments.book.patient_none' | transloco }}</p>
+          }
+          @if (results().length !== 0) {
+            <ul id="book-patient-results" class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+              @for (result of results(); track result.id) {
+                <li class="flex flex-wrap items-center justify-between gap-2 p-2">
+                  <span>
+                    <bdi dir="auto" class="font-medium">{{ result.name }}</bdi>
+                    <bdi dir="ltr" class="ms-2 whitespace-nowrap text-sm text-slate-600">{{ result.phone | phone }}</bdi>
+                  </span>
+                  <button
+                    type="button"
+                    class="book-choose-patient rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    (click)="choosePatient(result.id)"
+                  >
+                    {{ 'appointments.book.choose_patient' | transloco }}
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (refine()) {
+              <p id="book-patient-refine" class="text-xs text-slate-600">{{ 'appointments.book.patient_refine' | transloco: { count: 20 } }}</p>
+            }
+          }
+        }
+        <div id="book-patient-error" aria-live="polite">
+          @if (patientErrorKey(); as key) {
+            <!-- i18n-keys: error.appointment.patient_unavailable, error.appointment.patient_required, error.validation.invalid -->
+            <p class="text-sm text-red-700">{{ key | transloco }}</p>
+          }
+        </div>
+      </fieldset>
+
+      @if (overlap(); as warning) {
+        <cb-overlap-panel [warning]="warning" [busy]="submitting()" (confirmed)="bookAnyway()" (cancelled)="cancelOverlap()" />
+      }
+
+      <div id="book-error" aria-live="polite">
+        @if (missing()) {
+          <p class="text-sm text-red-700">{{ 'appointments.book.incomplete' | transloco }}</p>
+        }
+        @if (formErrorKey(); as key) {
+          <!-- i18n-keys: error.unexpected -->
+          <p class="text-sm text-red-700">{{ key | transloco }}</p>
+        }
+      </div>
+
+      <button id="book-submit" type="submit" cbAction="save-new" [disabled]="submitting() || overlap() !== null" [attr.aria-busy]="submitting()">
+        @if (submitting()) {
+          {{ 'appointments.book.booking' | transloco }}
+        } @else {
+          {{ 'appointments.book.submit' | transloco }}
+        }
+      </button>
+    </form>
+  }
+</section>

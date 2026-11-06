@@ -1,0 +1,46 @@
+<div
+  #panel
+  id="overlap-panel"
+  tabindex="-1"
+  role="alert"
+  class="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 outline-none focus-visible:outline-2 focus-visible:outline-amber-700"
+>
+  <p class="font-medium">{{ 'appointments.overlap.title' | transloco }}</p>
+  @if (rows().length === 0) {
+    <p id="overlap-count">{{ 'appointments.overlap.count_only' | transloco: { count: (warning().count | intl: 'number') } }}</p>
+  } @else {
+    <ul id="overlap-matches" class="space-y-1">
+      @for (match of rows(); track $index) {
+        <li class="flex flex-wrap gap-x-3">
+          <span class="font-medium">{{ match.startUtc | intl: 'datetime' }}</span>
+          <bdi dir="auto">{{ match.doctorName }}</bdi>
+          <bdi dir="auto">{{ match.clinicName }}</bdi>
+        </li>
+      }
+    </ul>
+    @if (more() !== 0) {
+      <p id="overlap-more">{{ 'appointments.overlap.more' | transloco: { count: (more() | intl: 'number') } }}</p>
+    }
+  }
+  <div class="flex flex-wrap gap-3">
+    <button
+      id="overlap-book-anyway"
+      type="button"
+      class="rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+      [disabled]="busy()"
+      [attr.aria-busy]="busy()"
+      (click)="confirmed.emit()"
+    >
+      {{ 'appointments.overlap.book_anyway' | transloco }}
+    </button>
+    <button
+      id="overlap-cancel"
+      type="button"
+      class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      [disabled]="busy()"
+      (click)="cancelled.emit()"
+    >
+      {{ 'appointments.overlap.cancel' | transloco }}
+    </button>
+  </div>
+</div>

@@ -1,0 +1,152 @@
+<section class="mx-auto max-w-3xl space-y-6">
+  @if (reference !== null) {
+    <a
+      [routerLink]="['/appointments', reference]"
+      class="inline-block rounded text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+    >
+      {{ 'appointments.reschedule.back' | transloco }}
+    </a>
+  }
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.reschedule.title' | transloco }}</h2>
+      <p class="text-slate-600" aria-busy="true">{{ 'appointments.loading' | transloco }}</p>
+    }
+    @case ('notFound') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.not_found.title' | transloco }}</h2>
+      <p id="reschedule-not-found" role="alert" class="rounded-lg bg-amber-50 p-4 text-amber-900">{{ 'appointments.not_found.reference' | transloco }}</p>
+    }
+    @case ('forbidden') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.reschedule.title' | transloco }}</h2>
+      <p id="reschedule-forbidden" role="alert" class="rounded-lg bg-amber-50 p-4 text-amber-900">{{ 'appointments.detail.forbidden' | transloco }}</p>
+    }
+    @case ('error') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.reschedule.title' | transloco }}</h2>
+      <div role="alert" class="space-y-3 rounded-lg bg-red-50 p-4 text-red-800">
+        <!-- i18n-keys: error.unexpected -->
+        <p>{{ loadErrorKey() | transloco }}</p>
+        <button
+          type="button"
+          class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          (click)="load()"
+        >
+          {{ 'appointments.retry' | transloco }}
+        </button>
+      </div>
+    }
+    @default {
+      @if (appointment(); as appointment) {
+        <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">
+          {{ 'appointments.reschedule.title' | transloco }}
+          <span dir="ltr" class="font-mono">{{ appointment.bookingReference }}</span>
+        </h2>
+        @if (names(); as names) {
+          <p id="reschedule-current" class="flex flex-wrap gap-x-3 rounded-lg border border-slate-200 bg-white p-3">
+            <span>{{ 'appointments.reschedule.current' | transloco: { when: (appointment.startUtc | intl: 'datetime') } }}</span>
+            <bdi [attr.lang]="names.doctor.lang" [attr.dir]="names.doctor.dir">{{ names.doctor.text }}</bdi>
+            <bdi [attr.lang]="names.clinic.lang" [attr.dir]="names.clinic.dir">{{ names.clinic.text }}</bdi>
+          </p>
+        }
+
+        @if (conflict()) {
+          <div #banner id="reschedule-conflict" tabindex="-1" role="alert" class="space-y-3 rounded-lg bg-amber-50 p-4 text-amber-900 outline-none">
+            <p>{{ 'appointments.reschedule.conflict' | transloco }}</p>
+            <button
+              id="reschedule-reload"
+              type="button"
+              class="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+              [disabled]="reloading()"
+              (click)="reload()"
+            >
+              {{ 'appointments.reschedule.reload' | transloco }}
+            </button>
+          </div>
+        }
+
+        @if (!movable()) {
+          <p id="reschedule-not-movable" role="alert" class="rounded-lg bg-amber-50 p-4 text-amber-900">{{ 'appointments.reschedule.not_movable' | transloco }}</p>
+        } @else {
+          <form id="reschedule-form" novalidate class="space-y-5" (submit)="save($event)">
+            <div>
+              <label for="reschedule-date" class="mb-1 block text-sm font-medium">{{ 'appointments.reschedule.new_date' | transloco }}</label>
+              <input
+                id="reschedule-date"
+                type="date"
+                dir="ltr"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                [value]="date()"
+                [attr.min]="today()"
+                (change)="onDate($event)"
+              />
+            </div>
+
+            <fieldset class="space-y-2" aria-describedby="reschedule-slot-error">
+              <legend class="text-sm font-medium">{{ 'appointments.book.slots' | transloco }}</legend>
+              @if (slotsLoading()) {
+                <p class="text-slate-600" aria-busy="true">{{ 'appointments.loading' | transloco }}</p>
+              } @else if (slotsErrorKey(); as key) {
+                <!-- i18n-keys: error.unexpected -->
+                <p class="text-sm text-red-700" role="alert">{{ key | transloco }}</p>
+              } @else if (slots().length === 0) {
+                <p id="reschedule-no-slots" class="text-slate-600">{{ 'appointments.book.no_slots' | transloco }}</p>
+              } @else {
+                <div id="reschedule-slots" class="flex flex-wrap gap-2">
+                  @for (slot of slots(); track slot.startUtc) {
+                    <button
+                      type="button"
+                      class="book-slot rounded-lg border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                      [class.border-blue-700]="isChosen(slot)"
+                      [class.bg-blue-700]="isChosen(slot)"
+                      [class.text-white]="isChosen(slot)"
+                      [class.border-slate-300]="!isChosen(slot)"
+                      [class.bg-white]="!isChosen(slot)"
+                      [attr.aria-pressed]="isChosen(slot)"
+                      (click)="choose(slot)"
+                    >
+                      {{ slot.startUtc | intl: 'time' }}
+                    </button>
+                  }
+                </div>
+              }
+              <div id="reschedule-slot-error" aria-live="polite">
+                @if (slotErrorKey(); as key) {
+                  <!-- i18n-keys: error.appointment.slot_taken, error.appointment.in_past, error.appointment.too_far_ahead, error.appointment.on_leave, error.appointment.off_grid -->
+                  <p class="text-sm text-red-700">{{ key | transloco }}</p>
+                }
+              </div>
+            </fieldset>
+
+            @if (overlap(); as warning) {
+              <cb-overlap-panel [warning]="warning" [busy]="saving()" (confirmed)="saveAnyway()" (cancelled)="cancelOverlap()" />
+            }
+
+            <div id="reschedule-error" aria-live="polite">
+              @if (missing()) {
+                <p class="text-sm text-red-700">{{ 'appointments.reschedule.choose_slot' | transloco }}</p>
+              }
+              @if (formErrorKey(); as key) {
+                <!-- i18n-keys: error.unexpected, error.appointment.not_booked, error.appointment.already_started -->
+                <p class="text-sm text-red-700">{{ key | transloco }}</p>
+              }
+            </div>
+
+            <button
+              id="reschedule-save"
+              type="submit"
+              cbAction="save-existing"
+              [disabled]="saving() || conflict() || overlap() !== null"
+              [attr.aria-busy]="saving()"
+            >
+              @if (saving()) {
+                {{ 'appointments.reschedule.saving' | transloco }}
+              } @else {
+                {{ 'appointments.reschedule.save' | transloco }}
+              }
+            </button>
+          </form>
+        }
+      }
+    }
+  }
+</section>

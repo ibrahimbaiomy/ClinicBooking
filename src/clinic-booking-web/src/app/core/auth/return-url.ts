@@ -37,3 +37,15 @@ function isSafeRelative(url: string): boolean {
     !LOGIN_PATH.test(url)
   );
 }
+
+/** The booking page a "New patient" link may return to (D67). */
+const BOOKING_PATH = '/appointments/new';
+
+/**
+ * A returnUrl the patient form honours after a create: a safe in-app URL (safeReturnUrl) whose path is the
+ * booking page, otherwise null and the form behaves as usual (D67).
+ */
+export function bookingReturnUrl(value: unknown): string | null {
+  const safe = safeReturnUrl(value);
+  return safe.split(/[?#]/)[0] === BOOKING_PATH ? safe : null;
+}

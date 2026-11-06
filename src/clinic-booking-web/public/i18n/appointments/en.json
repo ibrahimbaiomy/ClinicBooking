@@ -69,6 +69,47 @@
   "flash": {
     "cancelled": "Appointment cancelled.",
     "completed": "Recorded as completed.",
-    "no_show": "Recorded as a no-show."
+    "no_show": "Recorded as a no-show.",
+    "booked": "Booked. Reference: {{ reference }}",
+    "rescheduled": "Appointment moved."
+  },
+  "book": {
+    "title": "Book an appointment",
+    "back": "Back to appointments",
+    "needs_patients_read": "Booking needs permission to view patients, to choose the patient. Ask an administrator.",
+    "choose_clinic": "Choose a clinic",
+    "choose_doctor": "Choose a doctor",
+    "slots": "Free times",
+    "no_slots": "No free times on this day.",
+    "patient_search": "Find the patient by name or phone",
+    "patient_placeholder": "Name or phone",
+    "patient_none": "No patient matches.",
+    "patient_refine": "Only the first {{ count }} are shown: refine the search.",
+    "patient_missing": "The chosen patient no longer exists. Choose another.",
+    "choose_patient": "Choose",
+    "change_patient": "Change patient",
+    "new_patient": "New patient",
+    "incomplete": "Choose a clinic, a doctor, a time and a patient.",
+    "submit": "Book",
+    "booking": "Booking…"
+  },
+  "overlap": {
+    "title": "The patient already has an appointment at an overlapping time.",
+    "count_only": "Overlapping appointments: {{ count }}.",
+    "more": "And {{ count }} more.",
+    "book_anyway": "Book anyway",
+    "cancel": "Cancel"
+  },
+  "reschedule": {
+    "title": "Reschedule",
+    "back": "Back to the appointment",
+    "current": "Now: {{ when }}",
+    "new_date": "New date",
+    "not_movable": "This appointment can no longer be rescheduled: it is not booked any more, or it has started.",
+    "conflict": "Someone else changed this appointment. Reload to see the latest version; your chosen time is kept.",
+    "reload": "Reload",
+    "choose_slot": "Choose a new time.",
+    "save": "Save the new time",
+    "saving": "Saving…"
   }
 }

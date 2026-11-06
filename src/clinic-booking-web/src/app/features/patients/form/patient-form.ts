@@ -21,7 +21,7 @@ import {
   validate,
   ValidationError,
 } from '@angular/forms/signals';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, UrlTree } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Action } from '../../../shared/ui/action';
 import { firstValueFrom } from 'rxjs';
@@ -30,6 +30,7 @@ import { ApiError, parseApiError, PhoneMatch, supportReference } from '../../../
 import { ErrorMessageService } from '../../../core/auth/error-message.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { Permissions } from '../../../core/auth/permissions';
+import { bookingReturnUrl } from '../../../core/auth/return-url';
 import { SessionService } from '../../../core/auth/session.service';
 import { IntlPipe } from '../../../core/format/intl.pipe';
 import { formatPhone } from '../../../core/format/phone';
@@ -89,6 +90,12 @@ export class PatientForm {
   private readonly id = this.route.snapshot.paramMap.get('id');
   protected readonly isNew = this.id === null;
   protected readonly listQuery = this.memory.lastQuery;
+  /**
+   * Opened from the booking page ("New patient", D67): after the create the form returns there with the new
+   * patient selected, and Cancel goes back there. Any other returnUrl is ignored.
+   */
+  private readonly bookingReturn = this.isNew ? bookingReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')) : null;
+  protected readonly returnTree: UrlTree | null = this.bookingReturn === null ? null : this.router.parseUrl(this.bookingReturn);
   /** Where Cancel and Save lead: the list, for a user who may read it (D63). */
   protected readonly canRead = computed(() => this.session.can(Permissions.PatientsRead));
 
@@ -259,9 +266,10 @@ export class PatientForm {
   private async save(confirmDuplicatePhone: boolean): Promise<TreeValidationResult> {
     const body = { ...this.payload(), confirmDuplicatePhone: confirmDuplicatePhone || null };
 
+    let created: Patient | null = null;
     try {
       if (this.isNew) {
-        await firstValueFrom(this.api.create(body));
+        created = await firstValueFrom(this.api.create(body));
       } else {
         await firstValueFrom(this.api.update(this.id as string, { ...body, rowVersion: this.record()?.rowVersion ?? null }));
       }
@@ -270,6 +278,14 @@ export class PatientForm {
     }
 
     this.warning.set(null);
+    if (created !== null && this.returnTree !== null) {
+      // Back to the booking, the earlier steps kept, with this patient chosen (D67).
+      this.toasts.showToast('patients.flash.saved_created');
+      const back = this.router.parseUrl(this.bookingReturn as string);
+      back.queryParams = { ...back.queryParams, patient: String(created.id) };
+      await this.router.navigateByUrl(back);
+      return undefined;
+    }
     if (this.isNew) {
       this.toasts.showToast('patients.flash.saved_created');
     } else {
