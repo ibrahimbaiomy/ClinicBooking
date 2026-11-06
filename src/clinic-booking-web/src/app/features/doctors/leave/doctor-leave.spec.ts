@@ -91,8 +91,8 @@ describe('DoctorLeavePage (D66, D67)', () => {
   });
 
   afterEach(() => {
-    http.verify();
     vi.useRealTimers();
+    http.verify();
   });
 
   it('lists upcoming leave from today in Cairo (a year ahead), with Remove for a manager', async () => {

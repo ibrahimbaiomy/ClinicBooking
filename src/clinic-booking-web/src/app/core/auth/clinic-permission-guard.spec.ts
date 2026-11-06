@@ -10,6 +10,11 @@ const ROUTES: Routes = [
   { path: 'forbidden', component: Stub },
   { path: 'change-password', component: Stub },
   { path: 'new', canActivate: [clinicPermissionInAnyGuard(ClinicPermissions.DoctorsManage)], component: Stub },
+  {
+    path: 'either',
+    canActivate: [clinicPermissionInAnyGuard(ClinicPermissions.AppointmentsRead, ClinicPermissions.AppointmentsBook)],
+    component: Stub,
+  },
   { path: '**', component: Stub },
 ];
 
@@ -43,6 +48,22 @@ describe('clinicPermissionInAnyGuard (D62)', () => {
     await router.navigateByUrl('/new');
 
     expect(router.url).toBe('/new');
+  });
+
+  it('with several permissions, any one of them in any clinic is enough (D67)', async () => {
+    await signIn([], 'token-1', { clinicPermissions: [grant(4, ['appointments.book'])] });
+
+    await router.navigateByUrl('/either');
+
+    expect(router.url).toBe('/either');
+  });
+
+  it('with several permissions, none of them is /forbidden', async () => {
+    await signIn([], 'token-1', { clinicPermissions: [grant(4, ['appointments.cancel'])] });
+
+    await router.navigateByUrl('/either');
+
+    expect(router.url).toBe('/forbidden');
   });
 
   it('sends a user without it in any clinic to /forbidden, whatever global permissions they hold', async () => {

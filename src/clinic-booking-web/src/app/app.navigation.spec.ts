@@ -65,6 +65,35 @@ describe('header navigation (D59)', () => {
     expect(patients.textContent?.trim()).toBe(ar.shell.nav.patients);
   });
 
+  describe('the Appointments link (D67)', () => {
+    const withGrant = async (permissions: string[]): Promise<ComponentFixture<App>> => {
+      await signIn(['patients.read', 'users.manage'], 'token-1', {
+        clinicPermissions: [{ clinicId: 1, clinicNameAr: 'أ', clinicNameEn: 'A', permissions }],
+      });
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
+      return fixture;
+    };
+
+    it('shows with appointments.read in any clinic, after Patients', async () => {
+      const fixture = await withGrant(['appointments.read']);
+
+      expect(links(fixture)).toEqual(['/specialties', '/clinics', '/doctors', '/patients', '/appointments', '/users', '/change-password']);
+      const link = (fixture.nativeElement as HTMLElement).querySelector('header a[href="/appointments"]')!;
+      expect(link.textContent?.trim()).toBe(ar.shell.nav.appointments);
+    });
+
+    it('shows with appointments.book alone', async () => {
+      expect(links(await withGrant(['appointments.book']))).toContain('/appointments');
+    });
+
+    it('does not show with the other appointment permissions or doctors.manage', async () => {
+      expect(links(await withGrant(['appointments.reschedule', 'appointments.cancel', 'appointments.record', 'doctors.manage']))).not.toContain(
+        '/appointments',
+      );
+    });
+  });
+
   it('the other patient permissions do not show the Patients link', async () => {
     const fixture = await render(['patients.create', 'patients.edit', 'patients.delete']);
 

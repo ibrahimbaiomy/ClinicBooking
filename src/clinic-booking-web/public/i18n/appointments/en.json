@@ -1,0 +1,74 @@
+{
+  "loading": "Loading…",
+  "retry": "Try again",
+  "deleted": "(deleted)",
+  "patient_hidden": "Not shown",
+  "doctors_incomplete": "Only the first 100 doctors are listed.",
+  "fields": {
+    "clinic": "Clinic",
+    "date": "Date",
+    "doctor": "Doctor",
+    "time": "Time",
+    "patient": "Patient",
+    "status": "Status",
+    "reference": "Reference",
+    "actions": "Actions"
+  },
+  "status": {
+    "booked": "Booked",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "no_show": "No-show",
+    "unknown": "Unknown"
+  },
+  "actions": {
+    "reschedule": "Reschedule",
+    "cancel": "Cancel appointment",
+    "complete": "Completed",
+    "no_show": "No-show"
+  },
+  "day": {
+    "title": "Appointments",
+    "book": "Book an appointment",
+    "find_label": "Find by reference",
+    "find": "Open",
+    "no_read": "You cannot view the appointment lists of any clinic.",
+    "previous": "Previous day",
+    "today": "Today",
+    "next": "Next day",
+    "all_doctors": "All doctors",
+    "empty": "No appointments on this day.",
+    "caption": "Appointments of the day, by time"
+  },
+  "not_found": {
+    "title": "Appointment not found",
+    "reference": "No appointment was found with this reference."
+  },
+  "detail": {
+    "title": "Appointment",
+    "back": "Back to the day's appointments",
+    "forbidden": "You cannot view the appointments of this clinic.",
+    "time_range": "{{ start }} to {{ end }}"
+  },
+  "status_dialog": {
+    "cancel": {
+      "title": "Cancel this appointment?",
+      "confirm": "Cancel appointment"
+    },
+    "complete": {
+      "title": "Record this appointment as completed?",
+      "confirm": "Completed"
+    },
+    "no_show": {
+      "title": "Record that the patient did not come?",
+      "confirm": "No-show"
+    },
+    "back": "Back",
+    "busy": "Saving…"
+  },
+  "flash": {
+    "cancelled": "Appointment cancelled.",
+    "completed": "Recorded as completed.",
+    "no_show": "Recorded as a no-show."
+  }
+}

@@ -39,6 +39,11 @@ export const routes: Routes = [
     loadChildren: () => import('./features/patients/patients.routes').then((m) => m.PATIENTS_ROUTES),
   },
   {
+    path: 'appointments',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/appointments/appointments.routes').then((m) => m.APPOINTMENTS_ROUTES),
+  },
+  {
     // Not behind authGuard: a user who must change the password has to be able to reach it (D59).
     path: 'change-password',
     canActivate: [changePasswordGuard],

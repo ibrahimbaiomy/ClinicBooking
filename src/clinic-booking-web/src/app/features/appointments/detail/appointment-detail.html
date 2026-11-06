@@ -1,0 +1,108 @@
+<section class="mx-auto max-w-2xl space-y-6">
+  <a
+    routerLink="/appointments"
+    [queryParams]="dayParams()"
+    class="inline-block rounded text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+  >
+    {{ 'appointments.detail.back' | transloco }}
+  </a>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.detail.title' | transloco }}</h2>
+      <p class="text-slate-600" aria-busy="true">{{ 'appointments.loading' | transloco }}</p>
+    }
+    @case ('notFound') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.not_found.title' | transloco }}</h2>
+      <p id="appointment-not-found" role="alert" class="rounded-lg bg-amber-50 p-4 text-amber-900">{{ 'appointments.not_found.reference' | transloco }}</p>
+    }
+    @case ('forbidden') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.detail.title' | transloco }}</h2>
+      <p id="appointment-forbidden" role="alert" class="rounded-lg bg-amber-50 p-4 text-amber-900">{{ 'appointments.detail.forbidden' | transloco }}</p>
+    }
+    @case ('error') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.detail.title' | transloco }}</h2>
+      <div role="alert" class="space-y-3 rounded-lg bg-red-50 p-4 text-red-800">
+        <!-- i18n-keys: error.unexpected -->
+        <p>{{ loadErrorKey() | transloco }}</p>
+        <button
+          type="button"
+          class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          (click)="load()"
+        >
+          {{ 'appointments.retry' | transloco }}
+        </button>
+      </div>
+    }
+    @default {
+      @if (appointment(); as appointment) {
+        @if (view(); as view) {
+          <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">
+            {{ 'appointments.detail.title' | transloco }}
+            <span dir="ltr" class="font-mono">{{ appointment.bookingReference }}</span>
+          </h2>
+
+          <dl class="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-[auto_1fr]">
+            <dt class="text-sm text-slate-600">{{ 'appointments.fields.date' | transloco }}</dt>
+            <dd id="appointment-when">
+              {{ appointment.startUtc | intl: 'date' }}
+              <span dir="ltr">{{ 'appointments.detail.time_range' | transloco: { start: (appointment.startUtc | intl: 'time'), end: (appointment.endUtc | intl: 'time') } }}</span>
+            </dd>
+            <dt class="text-sm text-slate-600">{{ 'appointments.fields.doctor' | transloco }}</dt>
+            <dd id="appointment-doctor">
+              <bdi [attr.lang]="view.doctor.primary.lang" [attr.dir]="view.doctor.primary.dir">{{ view.doctor.primary.text }}</bdi>
+              @if (appointment.doctor.isDeleted) {
+                <span class="doctor-deleted text-sm text-slate-500">{{ 'appointments.deleted' | transloco }}</span>
+              }
+            </dd>
+            <dt class="text-sm text-slate-600">{{ 'appointments.fields.clinic' | transloco }}</dt>
+            <dd id="appointment-clinic"><bdi [attr.lang]="view.clinic.primary.lang" [attr.dir]="view.clinic.primary.dir">{{ view.clinic.primary.text }}</bdi></dd>
+            @if (appointment.patient.name !== null) {
+              <dt class="text-sm text-slate-600">{{ 'appointments.fields.patient' | transloco }}</dt>
+              <dd id="appointment-patient">
+                <bdi dir="auto">{{ appointment.patient.name }}</bdi>
+                @if (appointment.patient.isDeleted) {
+                  <span class="patient-deleted text-sm text-slate-500">{{ 'appointments.deleted' | transloco }}</span>
+                }
+                @if (appointment.patient.phone !== null) {
+                  <div><bdi dir="ltr" class="whitespace-nowrap text-sm text-slate-600">{{ appointment.patient.phone | phone }}</bdi></div>
+                }
+              </dd>
+            }
+            <dt class="text-sm text-slate-600">{{ 'appointments.fields.status' | transloco }}</dt>
+            <!-- i18n-keys: appointments.status.booked, appointments.status.completed, appointments.status.cancelled, appointments.status.no_show, appointments.status.unknown -->
+            <dd id="appointment-status">{{ view.statusKey | transloco }}</dd>
+          </dl>
+
+          <div class="flex flex-wrap gap-2">
+            @if (view.actions.reschedule) {
+              <a cbAction="edit" cbActionIcon="calendar" class="row-reschedule" [routerLink]="['/appointments', appointment.bookingReference, 'reschedule']">
+                {{ 'appointments.actions.reschedule' | transloco }}
+              </a>
+            }
+            @if (view.actions.cancel) {
+              <button type="button" cbAction="danger" cbActionIcon="x-circle" class="row-cancel" (click)="ask('cancel')">
+                {{ 'appointments.actions.cancel' | transloco }}
+              </button>
+            }
+            @if (view.actions.record) {
+              <button type="button" cbAction="save-new" cbActionIcon="check-circle" class="row-complete" (click)="ask('complete')">
+                {{ 'appointments.actions.complete' | transloco }}
+              </button>
+              <button type="button" cbAction="danger" cbActionIcon="person-x" class="row-no-show" (click)="ask('no-show')">
+                {{ 'appointments.actions.no_show' | transloco }}
+              </button>
+            }
+          </div>
+        }
+      }
+    }
+  }
+</section>
+
+<cb-appointment-status-dialog
+  [appointment]="pending() === null ? null : appointment()"
+  [action]="pending()"
+  (done)="done($event)"
+  (closed)="closed()"
+/>

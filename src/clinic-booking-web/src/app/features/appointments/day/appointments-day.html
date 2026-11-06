@@ -1,0 +1,221 @@
+<section class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'appointments.day.title' | transloco }}</h2>
+    @if (canBookHere()) {
+      <a id="day-book" cbAction="add" routerLink="/appointments/new" [queryParams]="bookParams()">
+        {{ 'appointments.day.book' | transloco }}
+      </a>
+    }
+  </div>
+
+  <form class="flex flex-wrap items-end gap-2" role="search" (submit)="findReference($event)">
+    <div>
+      <label for="day-reference" class="mb-1 block text-sm font-medium">{{ 'appointments.day.find_label' | transloco }}</label>
+      <input
+        id="day-reference"
+        type="text"
+        dir="ltr"
+        autocomplete="off"
+        maxlength="20"
+        class="w-36 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        [value]="referenceText()"
+        [attr.aria-invalid]="referenceNotFound()"
+        aria-describedby="day-reference-error"
+        (input)="onReferenceInput($event)"
+      />
+    </div>
+    <button
+      id="day-find"
+      type="submit"
+      class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+    >
+      {{ 'appointments.day.find' | transloco }}
+    </button>
+    <div id="day-reference-error" aria-live="polite" class="w-full">
+      @if (referenceNotFound()) {
+        <p class="text-sm text-red-700">{{ 'appointments.not_found.reference' | transloco }}</p>
+      }
+    </div>
+  </form>
+
+  @if (view() === 'none-readable') {
+    <div id="day-no-read" class="space-y-3 rounded-lg bg-slate-100 p-4 text-slate-700">
+      <p>{{ 'appointments.day.no_read' | transloco }}</p>
+      @if (canBookAnywhere()) {
+        <a id="day-book-anywhere" cbAction="add" routerLink="/appointments/new">{{ 'appointments.day.book' | transloco }}</a>
+      }
+    </div>
+  } @else {
+    <div class="flex flex-wrap items-end gap-3">
+      <div>
+        <label for="day-clinic" class="mb-1 block text-sm font-medium">{{ 'appointments.fields.clinic' | transloco }}</label>
+        <select
+          id="day-clinic"
+          class="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          (change)="onClinic($event)"
+        >
+          @for (clinic of clinics(); track clinic.id) {
+            <option [value]="clinic.id" [selected]="clinic.id === state().clinic">{{ clinic.label }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="day-date" class="mb-1 block text-sm font-medium">{{ 'appointments.fields.date' | transloco }}</label>
+        <input
+          id="day-date"
+          type="date"
+          dir="ltr"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          [value]="state().date"
+          (change)="onDate($event)"
+        />
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="day-previous" type="button" class="day-nav rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" (click)="previousDay()">
+          {{ 'appointments.day.previous' | transloco }}
+        </button>
+        <button id="day-today" type="button" class="day-nav rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" (click)="goToday()">
+          {{ 'appointments.day.today' | transloco }}
+        </button>
+        <button id="day-next" type="button" class="day-nav rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" (click)="nextDay()">
+          {{ 'appointments.day.next' | transloco }}
+        </button>
+      </div>
+      <div>
+        <label for="day-doctor" class="mb-1 block text-sm font-medium">{{ 'appointments.fields.doctor' | transloco }}</label>
+        <select
+          id="day-doctor"
+          class="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          (change)="onDoctor($event)"
+        >
+          <option value="" [selected]="state().doctor === ''">{{ 'appointments.day.all_doctors' | transloco }}</option>
+          @for (doctor of doctors(); track doctor.id) {
+            <option [value]="doctor.id" [selected]="doctor.id === state().doctor">{{ doctor.label }}</option>
+          }
+        </select>
+        @if (doctorsIncomplete()) {
+          <p class="mt-1 text-xs text-slate-600">{{ 'appointments.doctors_incomplete' | transloco }}</p>
+        }
+      </div>
+    </div>
+
+    <p id="day-date-label" class="font-medium" [attr.aria-busy]="loading()">{{ state().date | intl: 'date' : withWeekday }}</p>
+
+    @switch (view()) {
+      @case ('loading') {
+        <p class="text-slate-600" aria-busy="true">{{ 'appointments.loading' | transloco }}</p>
+      }
+      @case ('error') {
+        <div role="alert" class="space-y-3 rounded-lg bg-red-50 p-4 text-red-800">
+          <!-- i18n-keys: error.unexpected -->
+          <p>{{ errorKey() | transloco }}</p>
+          <button
+            type="button"
+            class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            (click)="retry()"
+          >
+            {{ 'appointments.retry' | transloco }}
+          </button>
+        </div>
+      }
+      @case ('empty') {
+        <p id="day-empty" class="text-slate-600">{{ 'appointments.day.empty' | transloco }}</p>
+      }
+      @default {
+        <table class="hidden w-full border-collapse text-sm md:table">
+          <caption class="sr-only">{{ 'appointments.day.caption' | transloco }}</caption>
+          <thead>
+            <tr class="border-b border-slate-200 text-start text-slate-600">
+              <th scope="col" class="p-2 text-start font-medium">{{ 'appointments.fields.time' | transloco }}</th>
+              <th scope="col" class="p-2 text-start font-medium">{{ 'appointments.fields.doctor' | transloco }}</th>
+              <th scope="col" class="p-2 text-start font-medium">{{ 'appointments.fields.patient' | transloco }}</th>
+              <th scope="col" class="p-2 text-start font-medium">{{ 'appointments.fields.status' | transloco }}</th>
+              <th scope="col" class="p-2 text-start font-medium">{{ 'appointments.fields.reference' | transloco }}</th>
+              <th scope="col" class="p-2 text-start font-medium">{{ 'appointments.fields.actions' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.reference) {
+              <tr class="border-b border-slate-100 align-top" [attr.data-reference]="row.reference">
+                <td class="p-2 whitespace-nowrap">{{ row.appointment.startUtc | intl: 'time' }}</td>
+                <td class="p-2"><ng-container *ngTemplateOutlet="doctorCell; context: { $implicit: row }" /></td>
+                <td class="p-2"><ng-container *ngTemplateOutlet="patientCell; context: { $implicit: row }" /></td>
+                <!-- i18n-keys: appointments.status.booked, appointments.status.completed, appointments.status.cancelled, appointments.status.no_show, appointments.status.unknown -->
+                <td class="p-2">{{ row.statusKey | transloco }}</td>
+                <td class="p-2"><a class="font-mono text-blue-700 underline" dir="ltr" [routerLink]="['/appointments', row.reference]">{{ row.reference }}</a></td>
+                <td class="p-2"><ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <ul class="space-y-3 md:hidden">
+          @for (row of rows(); track row.reference) {
+            <li class="space-y-1 rounded-lg border border-slate-200 bg-white p-3" [attr.data-reference]="row.reference">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <span class="text-lg font-semibold">{{ row.appointment.startUtc | intl: 'time' }}</span>
+                <!-- i18n-keys: appointments.status.booked, appointments.status.completed, appointments.status.cancelled, appointments.status.no_show, appointments.status.unknown -->
+                <span class="text-sm">{{ row.statusKey | transloco }}</span>
+              </div>
+              <div><ng-container *ngTemplateOutlet="doctorCell; context: { $implicit: row }" /></div>
+              <div><ng-container *ngTemplateOutlet="patientCell; context: { $implicit: row }" /></div>
+              <div><a class="font-mono text-sm text-blue-700 underline" dir="ltr" [routerLink]="['/appointments', row.reference]">{{ row.reference }}</a></div>
+              <ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" />
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>
+
+<ng-template #doctorCell let-row>
+  <bdi [attr.lang]="row.doctor.lang" [attr.dir]="row.doctor.dir">{{ row.doctor.text }}</bdi>
+  @if (row.doctorDeleted) {
+    <span class="doctor-deleted text-sm text-slate-500">{{ 'appointments.deleted' | transloco }}</span>
+  }
+</ng-template>
+
+<ng-template #patientCell let-row>
+  @if (row.patientName !== null) {
+    <bdi dir="auto">{{ row.patientName }}</bdi>
+    @if (row.patientDeleted) {
+      <span class="patient-deleted text-sm text-slate-500">{{ 'appointments.deleted' | transloco }}</span>
+    }
+    @if (row.patientPhone !== null) {
+      <div><bdi dir="ltr" class="whitespace-nowrap text-sm text-slate-600">{{ row.patientPhone | phone }}</bdi></div>
+    }
+  } @else {
+    <span class="text-sm text-slate-500">{{ 'appointments.patient_hidden' | transloco }}</span>
+  }
+</ng-template>
+
+<ng-template #actions let-row>
+  <div class="flex flex-wrap gap-2">
+    @if (row.actions.reschedule) {
+      <a cbAction="edit" cbActionIcon="calendar" class="row-reschedule" [routerLink]="['/appointments', row.reference, 'reschedule']">
+        {{ 'appointments.actions.reschedule' | transloco }}
+      </a>
+    }
+    @if (row.actions.cancel) {
+      <button type="button" cbAction="danger" cbActionIcon="x-circle" class="row-cancel" (click)="ask(row.appointment, 'cancel')">
+        {{ 'appointments.actions.cancel' | transloco }}
+      </button>
+    }
+    @if (row.actions.record) {
+      <button type="button" cbAction="save-new" cbActionIcon="check-circle" class="row-complete" (click)="ask(row.appointment, 'complete')">
+        {{ 'appointments.actions.complete' | transloco }}
+      </button>
+      <button type="button" cbAction="danger" cbActionIcon="person-x" class="row-no-show" (click)="ask(row.appointment, 'no-show')">
+        {{ 'appointments.actions.no_show' | transloco }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+<cb-appointment-status-dialog
+  [appointment]="pending()?.appointment ?? null"
+  [action]="pending()?.action ?? null"
+  (done)="closeDialog()"
+  (closed)="closeDialog()"
+/>

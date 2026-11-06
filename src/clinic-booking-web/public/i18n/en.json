@@ -18,7 +18,8 @@
       "doctors": "Doctors",
       "patients": "Patients",
       "users": "Users",
-      "change_password": "Change password"
+      "change_password": "Change password",
+      "appointments": "Appointments"
     }
   },
   "filter": {

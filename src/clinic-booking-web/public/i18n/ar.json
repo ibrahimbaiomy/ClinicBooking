@@ -18,7 +18,8 @@
       "doctors": "الأطباء",
       "patients": "المرضى",
       "users": "المستخدمون",
-      "change_password": "تغيير كلمة المرور"
+      "change_password": "تغيير كلمة المرور",
+      "appointments": "المواعيد"
     }
   },
   "filter": {

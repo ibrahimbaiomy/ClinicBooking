@@ -1,0 +1,51 @@
+<cb-confirm-dialog
+  [confirmKind]="button().kind"
+  [confirmIcon]="button().icon"
+  [open]="open()"
+  [busy]="busy()"
+  [errorKey]="errorKey()"
+  (confirmed)="confirm()"
+  (cancelled)="close()"
+>
+  <span cbDialogTitle>
+    @switch (action()) {
+      @case ('cancel') {
+        {{ 'appointments.status_dialog.cancel.title' | transloco }}
+      }
+      @case ('complete') {
+        {{ 'appointments.status_dialog.complete.title' | transloco }}
+      }
+      @default {
+        {{ 'appointments.status_dialog.no_show.title' | transloco }}
+      }
+    }
+  </span>
+  @if (appointment(); as appointment) {
+    <p class="status-dialog-summary flex flex-wrap gap-x-3">
+      <span dir="ltr" class="font-mono">{{ appointment.bookingReference }}</span>
+      <span>{{ appointment.startUtc | intl: 'datetime' }}</span>
+      <bdi dir="auto">{{ doctorName() }}</bdi>
+    </p>
+    @if (appointment.patient.name; as name) {
+      <p><bdi dir="auto">{{ name }}</bdi></p>
+    }
+  }
+  <span cbDialogCancel>{{ 'appointments.status_dialog.back' | transloco }}</span>
+  <span cbDialogConfirm>
+    @if (busy()) {
+      {{ 'appointments.status_dialog.busy' | transloco }}
+    } @else {
+      @switch (action()) {
+        @case ('cancel') {
+          {{ 'appointments.status_dialog.cancel.confirm' | transloco }}
+        }
+        @case ('complete') {
+          {{ 'appointments.status_dialog.complete.confirm' | transloco }}
+        }
+        @default {
+          {{ 'appointments.status_dialog.no_show.confirm' | transloco }}
+        }
+      }
+    }
+  </span>
+</cb-confirm-dialog>

@@ -15,6 +15,8 @@ import doctorsAr from '../../public/i18n/doctors/ar.json';
 import doctorsEn from '../../public/i18n/doctors/en.json';
 import patientsAr from '../../public/i18n/patients/ar.json';
 import patientsEn from '../../public/i18n/patients/en.json';
+import appointmentsAr from '../../public/i18n/appointments/ar.json';
+import appointmentsEn from '../../public/i18n/appointments/en.json';
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../app/core/i18n/language';
 
 const TRANSLATIONS: Record<string, Translation> = {
@@ -32,6 +34,8 @@ const TRANSLATIONS: Record<string, Translation> = {
   'doctors/en': doctorsEn,
   'patients/ar': patientsAr,
   'patients/en': patientsEn,
+  'appointments/ar': appointmentsAr,
+  'appointments/en': appointmentsEn,
 };
 
 /** Serves the real translation files from memory, so specs run against what ships. */
@@ -69,4 +73,6 @@ export {
   doctorsEn as doctorsEnglish,
   patientsAr as patientsArabic,
   patientsEn as patientsEnglish,
+  appointmentsAr as appointmentsArabic,
+  appointmentsEn as appointmentsEnglish,
 };

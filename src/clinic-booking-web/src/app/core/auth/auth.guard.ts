@@ -65,9 +65,11 @@ export function permissionGuard(permission: string): CanActivateFn {
 
 /**
  * UX only (D62): passes when the user holds a clinic-scoped permission in at least one live clinic
- * (`canInAny`), otherwise /forbidden. Keeps authGuard's redirects, the forced password change included.
+ * (`canInAny`), otherwise /forbidden. With several permissions, any one of them is enough (D67: the
+ * appointments day view opens with appointments.read or appointments.book). Keeps authGuard's redirects, the
+ * forced password change included.
  */
-export function clinicPermissionInAnyGuard(permission: string): CanActivateFn {
+export function clinicPermissionInAnyGuard(...permissions: string[]): CanActivateFn {
   return async (_route, state) => {
     const session = inject(SessionService);
     const router = inject(Router);
@@ -78,6 +80,6 @@ export function clinicPermissionInAnyGuard(permission: string): CanActivateFn {
     if (session.mustChangePassword()) {
       return changePasswordTree(router, state.url);
     }
-    return session.canInAny(permission) || router.parseUrl('/forbidden');
+    return permissions.some((permission) => session.canInAny(permission)) || router.parseUrl('/forbidden');
   };
 }
