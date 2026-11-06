@@ -114,6 +114,18 @@ page that needs a clinic-scoped permission anywhere uses `clinicPermissionInAnyG
 - **Success messages** are toasts: `inject(ToastService).showToast('area.key')` with a literal key
   (`check:i18n` verifies it), before navigating. Errors are never toasts: they stay next to what failed.
 
+## Appointments patterns (D66, D67)
+
+- **Confirm and cancel:** an action the API answers with a 409 carrying `appointmentCount` (deactivate, delete a
+  doctor or a patient, add leave) keeps its dialog open, shows "upcoming appointments that will be cancelled: N",
+  changes the confirm text, and resends with `confirmCancelAppointments`. `parseApiError` reads the count.
+- **Cairo dates:** `core/format/cairo-date.ts` (`cairoDateOf`, `addDays`, `daysInRange`, `isIsoDate`); never
+  `new Date().toISOString()` for a Cairo day. Specs fake only `Date` (`vi.useFakeTimers({ toFake: ['Date'] })`)
+  and call `vi.useRealTimers()` **before** `http.verify()`, so a failing verify does not leak the fake clock.
+- **Clinic selectors** list only clinics where the page's permission is held (`clinicsWith`, from `/me`).
+- **A resource keyed on part of the URL state** (a select's options) uses a `computed` key, so a change to
+  another part does not ask again.
+
 ## Test notes (D53)
 
 jsdom lacks `<dialog>.showModal()`/`close()`: use `src/testing/dialog-polyfill.ts`.

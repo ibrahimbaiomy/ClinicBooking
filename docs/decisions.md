@@ -100,6 +100,7 @@ D63 | ACCEPTED | Patients | patient, name, phone, E.164, PhoneNumber key, patien
 D64 | ACCEPTED | UI refinements and the protected administrator | toasts, ToastService, app-settings, message duration, filter panel, Filter button, header sorting, aria-sort, sort fields, pager, page size 10, show password checkbox, save on change, PermissionSaveQueue, Saved indicator, protected administrator, IsProtected, admin reset, recovery, doctor row actions, no detail page, doctor edit, doctor specialties, doctor clinics
 D65 | ACCEPTED | Action button styles and icons | bootstrap-icons, icons, cb-icon, svg loader, aria-hidden, rtl mirroring, cbAction, outline buttons, add, edit, save, delete, danger, cancel, button colours, contrast, toast colours, confirmKind, bundle size
 D66 | ACCEPTED | Appointments back end | appointment, booking, BookingReference, slot_taken, unique index, double booking, grid, DST, Cairo day, 90 days, MaxDaysAhead, patient overlap, confirmPatientOverlap, reschedule, cancel, record, NoShow, final status, day list, available slots, isDeleted, appointments.* permissions, leave days, confirmCancelAppointments, appointmentCount, seams, ClientNoAction
+D67 | ACCEPTED | Appointment screens | appointment screens, day view, booking page, reschedule page, appointment page, find by reference, status dialogs, Cancel, Completed, No-show, clinic selectors, Appointments link, canInAny, patient overlap panel, new patient return, bookingReturnUrl, clearing steps, leave days page, confirm and cancel, appointmentCount, cairo-date, no paging exception
 O1 | OPEN | Azure region: West Europe vs UAE North | Azure, region, Container Apps, ACR, Key Vault, Azure SQL, price
 O2 | OPEN | Custom domain and TLS, or the default Container Apps hostname | domain, TLS, hostname, Azure
 ```
@@ -1600,7 +1601,7 @@ colour classes copied per screen (they drift); the trash icon on non-delete conf
 "delete"; each gets an icon for what it does instead).
 
 ### D66 — Appointments back end
-`ACCEPTED` (implements D31, D41, D43; fills the Phase 2 seams of D61 and D63; decided by the owner on 2026-11-06)
+`ACCEPTED` (implements D31, D41, D43; fills the Phase 2 seams of D61 and D63; decided by the owner on 2026-11-06; screens: D67)
 
 - **Permissions** (clinic-scoped, D34): `appointments.read` (day list, get), `appointments.book` (book),
   `appointments.reschedule`, `appointments.cancel`, `appointments.record` (Completed or NoShow). In
@@ -1698,6 +1699,79 @@ application-only overlap check (D31); a patient-overlap constraint (D41: a warni
 a long absence (one range, one confirmation); returning the second occurrence of a repeated autumn hour as a
 slot (two instants for one wall-clock time); `appointments.cancel` for the seam cancellations (the action's
 permission already decides); undoing a final status (Later).
+
+### D67 — Appointment screens
+`ACCEPTED` (implements D66 on the client; follows D53, D62, D63, D64, D65; decided by the owner on 2026-11-06)
+
+- **Access (UX only, the API decides).** An "Appointments" header link after Patients with
+  `appointments.read` **or** `appointments.book` in any clinic (`canInAny`). Every clinic selector offers only
+  clinics where the user holds the page's permission (from `/me`, `clinicsWith`). `clinicPermissionInAnyGuard`
+  takes several permissions (any one passes). Routes: `/appointments` (read or book), `/appointments/new`
+  (book), `/appointments/:reference` (read), `/appointments/:reference/reschedule` (reschedule).
+- **Booking needs `patients.read`** (the patient search and the chosen patient's `GET` need it): without it the
+  page says so and shows no form. "New patient" shows only with `patients.create`.
+- **A booker without `appointments.read`:** the day view offers clinics with `read`; with none it shows a note
+  and the Book button. After a booking, a user without `read` in that clinic stays on a fresh booking page
+  (`?clinic=`) with the toast (as D63); everyone else goes to the day view. The appointment and reschedule pages
+  load the appointment first, so they need `read` too, besides their own permission.
+- **Day view** `/appointments?clinic=&date=&doctor=`: clinic (default: the first readable by UI name), Cairo date
+  (default today; invalid → today), optional doctor (the clinic's **active** doctors, at most 100 with the D62
+  note; changing the clinic clears it). Previous day, next day and Today work on Cairo calendar dates.
+  "Find by reference": a malformed reference (not 6 characters of the reference alphabet after trim and
+  upper-case) shows "not found" in place without a request; a well-formed one opens its page. Rows by start then
+  id, **no header sorting and no paging (an exception to D64: one clinic's day is small)**: time (Cairo, `intl`
+  'time'), doctor, patient name and phone only when the API sends them (else "Not shown"), status in words,
+  reference (`dir="ltr"`, a link), "(deleted)" from the `isDeleted` flags. Table from md, cards below. Row
+  actions: Reschedule and Cancel (booked, not started), Completed and No-show (booked, started), each by its
+  permission in that clinic; "started" uses the browser clock. An empty day says so; "Book an appointment" (add)
+  with `appointments.book` there carries clinic, date and doctor.
+- **Appointment page:** reference, date and time range, doctor, clinic, patient (if sent), status, the same
+  actions; 404 "not found", 403 "not allowed"; Back goes to the appointment's Cairo day in its clinic. It
+  follows the route parameter (reused when only the reference changes).
+- **Status dialogs** (one shared component): Cancel = `danger` with x-circle; Completed = green (`save-new`
+  colours) with check-circle; No-show = `danger` with person-x. The row buttons use the same kind and icon;
+  Reschedule is `edit` with calendar. `ConfirmDialog.confirmKind` takes any action kind. Each sends the
+  `rowVersion`; success: a toast and a refresh; a 409 conflict or a 422 state error stays in the dialog,
+  translated; closing after a refusal reloads.
+- **Booking page** `/appointments/new?clinic=&doctor=&date=&patient=` (the slot is not in the URL): steps on one
+  page, clinic → doctor → date (min today, Cairo) → free slots as buttons (`aria-pressed`; none: "no free times
+  on this day") → patient. **Refinement of "changing an earlier step clears the later ones": clearing follows
+  real dependencies only.** A new clinic clears the doctor, the date and the slot; a new doctor clears the slot
+  only (the date stays, so staff can compare doctors on the same day); a new date clears the slot; **nothing
+  clears the patient** (patients belong to no clinic, D44). The patient-overlap check still runs on submit.
+  With exactly one bookable clinic it is chosen. Patient: a search (name or phone, D63; 300 ms debounce, Enter
+  at once; first 20 with a "refine" hint), name and phone shown; "Change patient".
+- **Booking errors:** `slot_taken`, `in_past`, `too_far_ahead`, `on_leave`, `off_grid` at the slot step, the slot
+  cleared and the free slots read again; `doctor_not_available` at the doctor; `patient_unavailable` (400 on
+  `patientId`) at the patient; the rest form-level. 409 `patient_overlap`: the D63 panel pattern (focused alert;
+  date and time, doctor, clinic of each match, "and N more", or the count only) with "Book anyway"
+  (`confirmPatientOverlap`) and "Cancel". Success: a toast with the reference.
+- **New-patient return:** "New patient" opens `/patients/new?returnUrl=<this booking URL>`; only a
+  `safeReturnUrl` whose path is `/appointments/new` is honoured (`bookingReturnUrl`). After the create the form
+  returns there with `patient=<id>` added; Cancel goes back there (also without `patients.read`). Any other
+  `returnUrl` is ignored.
+- **Reschedule page:** the current time, a date (the appointment's Cairo date, never before today) and that day's
+  free slots of the same doctor and clinic; the overlap panel; the `rowVersion` with the D53 conflict flow (Save
+  disabled until Reload, which keeps the chosen date and slot); slot 422s and `slot_taken` at the slots. A final
+  or started appointment shows a note and no form. Success: a toast and the day view of the new date.
+- **Leave days** `/doctors/:id/leave`: a "Leave days" row action (calendar-x) on the Doctors list with
+  `canIn(doctors.manage)` in any of the doctor's clinics. The page lists leave from today (Cairo) for 366 days,
+  each with Remove (immediate, no dialog; a 404 "already removed" counts as removed; other errors in the row),
+  and adds a range (from ≥ today, to ≥ from, at most 60 days; checked in the form and by the API). Read-only
+  without `doctors.manage` in any of the doctor's clinics. 409 `leave_has_appointments`: a dialog with the count;
+  confirming resends with `confirmCancelAppointments`.
+- **Confirm flows on the existing screens (D66):** deleting a doctor, deactivating an assignment and deleting a
+  patient: on 409 `has_future_appointments` the same dialog shows "upcoming appointments that will be cancelled:
+  N" and its button becomes "Cancel the appointments and delete/deactivate", which resends with the flag. The
+  stranded-hours 422 is form-level with its count; `effective_from_before_last_appointment` goes on the date.
+- **Shared pieces:** `parseApiError` reads `appointmentCount` and the overlap matches (`overlaps`; phone matches
+  unchanged); `core/format/cairo-date.ts` (Cairo date of an instant, calendar arithmetic, real-date check);
+  icons x-circle, check-circle, person-x, calendar, calendar-x; translation scope `appointments`.
+**Why:** the desk works one clinic and one day at a time; every control follows the user's clinic permissions,
+and nothing the user chose is thrown away unless it no longer makes sense.
+**Rejected:** header sorting and paging on the day view (a day is small and ordered by time); clearing the
+patient on any step change (it depends on nothing); keeping the slot in the URL; booking without
+`patients.read` (no way to choose a patient); a separate confirm page for cancellations (the dialog says how many).
 
 ---
 

@@ -2,23 +2,14 @@
 
 Read at the start of every session; update at the end. Keep it short: what is
 done in one line per step (the detail is in the decisions), what is next, and
-what the owner must check by hand. Last updated: 2026-11-06 (Appointments back end, D66).
+what the owner must check by hand. Last updated: 2026-11-06 (Appointment screens, D67).
 
 ---
 
 ## Now
 
-**Phase 2, next step: the Appointment screens** (a separate task; the full audit trail is
-another). The back end is done (D66). Until the screens exist:
-- The existing Doctors and Patients screens do not offer the new confirm-and-cancel flow:
-  deactivating an assignment, deleting a doctor or deleting a patient with upcoming
-  appointments shows the translated 409 (`error.doctor.has_future_appointments`,
-  `error.patient.has_future_appointments`) and changes nothing. The screens task adds the
-  confirmation (resend with `confirmCancelAppointments`).
-- A slot change or a working-hours save refused by the new 422s
-  (`effective_from_before_last_appointment`, `hours_strand_appointments`) shows the
-  translated message; `appointmentCount` is not shown yet.
-- Leave days have no screen yet (API only).
+**Phase 2, step 3: the full audit trail** (D36: before/after of every change). Back end and
+screens for Appointments are done (D66, D67). Not started; waits for the owner's task.
 
 ---
 
@@ -67,6 +58,11 @@ another). The back end is done (D66). Until the screens exist:
   index; the Cairo grid with daylight saving; the patient-overlap warning; leave days; every
   Phase 1 seam filled (deactivate, delete doctor, delete patient, slot change, working hours);
   `AddAppointments` migration.
+- Appointment screens (D67): the Appointments link; the day view (clinic, Cairo date, doctor, find by
+  reference, row actions); the appointment page; Cancel, Completed and No-show dialogs; booking (steps,
+  free slots, patient search, new-patient return, overlap panel); reschedule; the leave-days page; the
+  confirm-and-cancel dialogs on the Doctors and Patients screens. Initial bundle 417.75 → 423.31 kB raw
+  (108.09 → 108.95 kB transferred); appointments chunk 67 kB (12 kB transferred).
 
 ---
 
@@ -165,8 +161,30 @@ password). Covered by unit tests; still to check by hand:
       lists slots in UTC; `POST /api/clinics/{clinicId}/appointments` books one (201, a 6-character
       reference); booking it again is 409 `slot_taken`; `GET /api/appointments/{reference}` and the
       day list return it; cancel it with its `rowVersion`.
-- [ ] D66 in the existing screens: deactivating an assignment, deleting a doctor or a patient with an
-      upcoming appointment shows the translated "has upcoming appointments" message and changes nothing.
+- [ ] D67 full booking flow (`docker compose up --build`): grant yourself the five `appointments.*`
+      permissions in a clinic (plus `patients.read`, `patients.create`) and `doctors.manage` there; give a
+      doctor working hours. Appointments → Book an appointment: clinic, doctor, tomorrow, a free time, search a
+      patient by name and by "010…"; Book → toast with the reference, the day view of that day. Book the same
+      time again from a second tab → "just booked" and the free times refresh. Book the same patient with
+      another doctor at an overlapping time → the overlap panel (matches), "Book anyway" works.
+- [ ] D67 New patient from the booking page: the form opens, saving returns to the booking with the clinic,
+      doctor, date and the new patient kept; pick a time and book. Cancel on that form returns too.
+- [ ] D67 day view: previous/next/Today (Cairo dates, try just after midnight Cairo time), the doctor select,
+      find by reference (lower case works; "A7K2M0" is "not found" at once), Reschedule (pick another day and
+      time; a second tab rescheduling first → the conflict banner and Reload), Cancel, and after the start
+      Completed and No-show, each dialog with its colour and icon. A user with `appointments.book` only: the
+      note and the Book button; after booking, a fresh booking page.
+- [ ] D67 leave days: Doctors → Leave days; add a range over a booked day → the dialog with the count;
+      confirm → the appointment shows Cancelled in the day view; remove a day; read-only for another user.
+- [ ] D67 existing screens: deactivate an assignment, delete a doctor and delete a patient that have upcoming
+      appointments → the dialog shows how many will be cancelled; confirming does it. Working hours that
+      strand an appointment → the count message; a slot change before the last appointment → on the date.
+- [ ] D67 at 360 px in Arabic and English: the header with six links wraps; the day view controls and cards,
+      the booking steps and time buttons, the overlap panel and the leave page have no horizontal overflow;
+      times and references read correctly (references left to right; Arabic times show ص/م).
+- [ ] Review the Arabic wording of `public/i18n/appointments/ar.json`, `shell.nav.appointments`, the new
+      `doctors` keys (`appointments_cancelled`, `leave.*`, `actions.leave*`, `hours.stranded`,
+      `flash.leave_*`, the two `confirm_cancel`) and `patients.delete.appointments_cancelled|confirm_cancel`.
 - [ ] Review the Arabic wording of the new `error.appointment.*` keys, `error.doctor.has_future_appointments`,
       `effective_from_before_last_appointment`, `hours_strand_appointments`, the `error.doctor.leave_*`
       keys, `error.patient.has_future_appointments` and the five `permissions.appointments.*` labels.
