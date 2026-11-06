@@ -6,6 +6,7 @@ import { DoctorClinicsPage } from './clinics/doctor-clinics';
 import { DoctorEditPage } from './edit/doctor-edit';
 import { DoctorForm } from './form/doctor-form';
 import { WorkingHoursPage } from './hours/working-hours';
+import { DoctorLeavePage } from './leave/doctor-leave';
 import { DoctorsList } from './list/doctors-list';
 import { DoctorSpecialtiesPage } from './specialties/doctor-specialties';
 import { DOCTORS_SCOPE, doctorsScopeResolver } from './doctors.scope';
@@ -36,6 +37,8 @@ export const DOCTORS_ROUTES: Routes = [
       { path: ':id/clinics', component: DoctorClinicsPage },
       // Read by anyone signed in; editable with doctors.manage in that clinic, decided on the page (D62).
       { path: ':id/clinics/:clinicId/hours', component: WorkingHoursPage },
+      // Read by anyone signed in; add and remove with doctors.manage in any of the doctor's clinics (D66, D67).
+      { path: ':id/leave', component: DoctorLeavePage },
     ],
   },
 ];

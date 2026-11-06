@@ -387,20 +387,24 @@ describe('DoctorsList (D62)', () => {
 
     beforeEach(() => installDialogPolyfill());
 
-    it('a manager of every clinic of the doctor gets Edit, Specialties, Clinics and Delete, in the table and the cards', async () => {
+    it('a manager of every clinic of the doctor gets Edit, Specialties, Leave days, Clinics and Delete, in the table and the cards', async () => {
       await openWith(managerOf(1, 2));
 
-      expect(classes(tableActions())).toEqual(['row-edit', 'row-specialties', 'row-clinics', 'row-delete']);
-      expect(classes(cardActions())).toEqual(['row-edit', 'row-specialties', 'row-clinics', 'row-delete']);
+      expect(classes(tableActions())).toEqual(['row-edit', 'row-specialties', 'row-leave', 'row-clinics', 'row-delete']);
+      expect(classes(cardActions())).toEqual(['row-edit', 'row-specialties', 'row-leave', 'row-clinics', 'row-delete']);
       expect(tableActions().map((a) => a.getAttribute('href'))).toEqual([
         '/doctors/7/edit',
         '/doctors/7/specialties',
+        '/doctors/7/leave',
         '/doctors/7/clinics',
         null,
       ]);
+      // The leave link carries its calendar-x icon (decorative) before the text.
+      expect(tableActions()[2].querySelector('cb-icon')!.getAttribute('data-icon')).toBe('calendar-x');
       expect(tableActions().map((a) => a.textContent?.trim())).toEqual([
         dar.actions.edit,
         dar.actions.specialties,
+        dar.actions.leave,
         dar.actions.clinics,
         dar.actions.delete,
       ]);
@@ -409,7 +413,7 @@ describe('DoctorsList (D62)', () => {
     it('a manager of one of its clinics may edit, but not delete', async () => {
       await openWith(managerOf(2));
 
-      expect(classes(tableActions())).toEqual(['row-edit', 'row-specialties', 'row-clinics']);
+      expect(classes(tableActions())).toEqual(['row-edit', 'row-specialties', 'row-leave', 'row-clinics']);
     });
 
     it('a manager of another clinic only, or nobody with doctors.manage, gets Clinics only (read-only there)', async () => {
@@ -433,7 +437,7 @@ describe('DoctorsList (D62)', () => {
     it('Delete asks first, naming both names, focus on Cancel; success reloads the list with a toast', async () => {
       await openWith(managerOf(1, 2));
 
-      tableActions()[3].click();
+      tableActions()[4].click();
       await settle();
       expect(dialog().open).toBe(true);
       expect(dialog().textContent).toContain('أحمد علي');
@@ -453,7 +457,7 @@ describe('DoctorsList (D62)', () => {
     it('error.doctor.all_clinics_required stays in the dialog, translated; no toast', async () => {
       await openWith(managerOf(1, 2));
 
-      tableActions()[3].click();
+      tableActions()[4].click();
       await settle();
       dialogButtons()[1].click();
       await settle();
@@ -468,7 +472,7 @@ describe('DoctorsList (D62)', () => {
     it('upcoming appointments (409): the dialog shows their count, and confirming resends with the flag (D66)', async () => {
       await openWith(managerOf(1, 2));
 
-      tableActions()[3].click();
+      tableActions()[4].click();
       await settle();
       dialogButtons()[1].click();
       await settle();
@@ -497,7 +501,7 @@ describe('DoctorsList (D62)', () => {
     it('the first delete request carries no confirmation; reopening the dialog forgets the count', async () => {
       await openWith(managerOf(1, 2));
 
-      tableActions()[3].click();
+      tableActions()[4].click();
       await settle();
       dialogButtons()[1].click();
       await settle();
@@ -508,7 +512,7 @@ describe('DoctorsList (D62)', () => {
       dialogButtons()[0].click(); // Cancel
       await settle();
 
-      tableActions()[3].click();
+      tableActions()[4].click();
       await settle();
       expect(dialog().querySelector('.delete-cancel-count')).toBeNull();
       expect(dialogButtons()[1].textContent?.trim()).toBe('حذف');
@@ -517,7 +521,7 @@ describe('DoctorsList (D62)', () => {
     it('a doctor already deleted elsewhere (404) closes the dialog with "already deleted" and reloads', async () => {
       await openWith(managerOf(1, 2));
 
-      tableActions()[3].click();
+      tableActions()[4].click();
       await settle();
       dialogButtons()[1].click();
       await settle();

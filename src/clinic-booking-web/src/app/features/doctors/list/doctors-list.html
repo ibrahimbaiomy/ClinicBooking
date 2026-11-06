@@ -291,6 +291,14 @@
       >
         {{ 'doctors.actions.specialties' | transloco }}
       </a>
+      <a
+        [routerLink]="['/doctors', row.id, 'leave']"
+        class="row-leave inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        [attr.aria-label]="'doctors.actions.leave_named' | transloco: { name: row.primary.text }"
+      >
+        <cb-icon name="calendar-x" />
+        {{ 'doctors.actions.leave' | transloco }}
+      </a>
     }
     <a
       [routerLink]="['/doctors', row.id, 'clinics']"

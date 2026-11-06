@@ -1,0 +1,171 @@
+<section class="mx-auto max-w-3xl space-y-6">
+  <a
+    routerLink="/doctors"
+    [queryParams]="listQuery()"
+    class="inline-block rounded text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+  >
+    {{ 'doctors.detail.back' | transloco }}
+  </a>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'doctors.leave.title' | transloco }}</h2>
+      <p class="text-slate-600" aria-busy="true">{{ 'doctors.loading' | transloco }}</p>
+    }
+    @case ('notFound') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'doctors.not_found.title' | transloco }}</h2>
+      <div role="alert" class="space-y-3 rounded-lg bg-amber-50 p-4 text-amber-900">
+        <p>{{ 'doctors.not_found.message' | transloco }}</p>
+        <a routerLink="/doctors" [queryParams]="listQuery()" class="inline-block text-blue-700 underline">
+          {{ 'doctors.not_found.back' | transloco }}
+        </a>
+      </div>
+    }
+    @case ('error') {
+      <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">{{ 'doctors.leave.title' | transloco }}</h2>
+      <div role="alert" class="space-y-3 rounded-lg bg-red-50 p-4 text-red-800">
+        <!-- i18n-keys: error.unexpected -->
+        <p>{{ loadErrorKey() | transloco }}</p>
+        <button
+          type="button"
+          class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          (click)="load()"
+        >
+          {{ 'doctors.retry' | transloco }}
+        </button>
+      </div>
+    }
+    @default {
+      @if (names(); as name) {
+        <div>
+          <h2 #heading tabindex="-1" class="text-xl font-semibold outline-none">
+            {{ 'doctors.leave.title' | transloco }}:
+            <bdi [attr.lang]="name.primary.lang" [attr.dir]="name.primary.dir">{{ name.primary.text }}</bdi>
+          </h2>
+          <p class="text-slate-600"><bdi [attr.lang]="name.secondary.lang" [attr.dir]="name.secondary.dir">{{ name.secondary.text }}</bdi></p>
+        </div>
+      }
+      <p class="text-sm text-slate-600">{{ 'doctors.leave.explain' | transloco }}</p>
+
+      @if (!canManage()) {
+        <p id="leave-read-only" class="rounded-lg bg-slate-100 p-3 text-sm text-slate-700">{{ 'doctors.leave.read_only' | transloco }}</p>
+      }
+
+      <section aria-labelledby="leave-upcoming-title" class="space-y-3">
+        <h3 id="leave-upcoming-title" class="text-lg font-semibold">{{ 'doctors.leave.upcoming' | transloco }}</h3>
+        @if (days().length === 0) {
+          <p id="leave-none" class="text-slate-600">{{ 'doctors.leave.none' | transloco }}</p>
+        } @else {
+          <ul class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+            @for (day of days(); track day) {
+              <li class="flex flex-wrap items-center justify-between gap-2 p-3" [attr.data-date]="day">
+                <span class="font-medium">{{ day | intl: 'date' : withWeekday }}</span>
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    cbAction="delete"
+                    class="leave-remove"
+                    [disabled]="removing() !== null"
+                    [attr.aria-busy]="removing() === day"
+                    [attr.aria-label]="'doctors.leave.remove_named' | transloco: { date: (day | intl: 'date') }"
+                    (click)="remove(day)"
+                  >
+                    {{ 'doctors.leave.remove' | transloco }}
+                  </button>
+                }
+                @if (rowErrors()[day]; as key) {
+                  <!-- i18n-keys: error.doctor.leave_in_past, error.unexpected -->
+                  <p class="w-full text-sm text-red-700" role="alert">{{ key | transloco }}</p>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (canManage()) {
+        <section aria-labelledby="leave-add-title" class="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+          <h3 id="leave-add-title" class="text-lg font-semibold">{{ 'doctors.leave.add_title' | transloco }}</h3>
+          <p class="text-sm text-slate-600">{{ 'doctors.leave.add_hint' | transloco: { count: 60 } }}</p>
+          <form id="leave-form" novalidate class="flex flex-wrap items-end gap-4" (submit)="onSubmit($event)">
+            <div>
+              <label for="leave-from" class="mb-1 block text-sm font-medium">{{ 'doctors.leave.from' | transloco }}</label>
+              <input
+                id="leave-from"
+                type="date"
+                dir="ltr"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                [formField]="leaveForm.from"
+                [attr.min]="today()"
+                [attr.aria-invalid]="leaveForm.from().touched() && leaveForm.from().invalid()"
+                aria-describedby="leave-from-error"
+              />
+              <div id="leave-from-error" aria-live="polite">
+                @if (leaveForm.from().touched()) {
+                  @for (error of leaveForm.from().errors(); track $index) {
+                    <!-- i18n-keys: error.doctor.leave_from_required, error.doctor.leave_in_past, error.validation.invalid, error.unexpected -->
+                    <p class="mt-1 text-sm text-red-700">{{ messageKey(error.message) | transloco }}</p>
+                  }
+                }
+              </div>
+            </div>
+            <div>
+              <label for="leave-to" class="mb-1 block text-sm font-medium">{{ 'doctors.leave.to' | transloco }}</label>
+              <input
+                id="leave-to"
+                type="date"
+                dir="ltr"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                [formField]="leaveForm.to"
+                [attr.min]="model().from || today()"
+                [attr.max]="maxTo()"
+                [attr.aria-invalid]="leaveForm.to().touched() && leaveForm.to().invalid()"
+                aria-describedby="leave-to-error"
+              />
+              <div id="leave-to-error" aria-live="polite">
+                @if (leaveForm.to().touched()) {
+                  @for (error of leaveForm.to().errors(); track $index) {
+                    <!-- i18n-keys: error.doctor.leave_to_required, error.doctor.leave_range_invalid, error.doctor.leave_range_too_long, error.validation.invalid, error.unexpected -->
+                    <p class="mt-1 text-sm text-red-700">{{ messageKey(error.message) | transloco }}</p>
+                  }
+                }
+              </div>
+            </div>
+            <button
+              id="leave-add"
+              type="submit"
+              cbAction="add"
+              cbActionIcon="calendar-x"
+              [disabled]="leaveForm().submitting()"
+              [attr.aria-busy]="leaveForm().submitting()"
+            >
+              {{ 'doctors.leave.add' | transloco }}
+            </button>
+          </form>
+          <div id="leave-error" aria-live="polite">
+            @if (formErrorKey(); as key) {
+              <!-- i18n-keys: error.unexpected -->
+              <p class="text-sm text-red-700">{{ key | transloco }}</p>
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+</section>
+
+<cb-confirm-dialog
+  confirmIcon="calendar-x"
+  [open]="cancelCount() !== null"
+  [busy]="confirming()"
+  [errorKey]="confirmErrorKey()"
+  (confirmed)="confirmCancel()"
+  (cancelled)="closeConfirm()"
+>
+  <span cbDialogTitle>{{ 'doctors.leave.confirm.title' | transloco }}</span>
+  @if (cancelCount(); as count) {
+    <p class="leave-cancel-count">{{ 'doctors.appointments_cancelled' | transloco: { count } }}</p>
+  }
+  <span cbDialogCancel>{{ 'doctors.leave.confirm.cancel' | transloco }}</span>
+  <span cbDialogConfirm>{{ 'doctors.leave.confirm.confirm' | transloco }}</span>
+</cb-confirm-dialog>

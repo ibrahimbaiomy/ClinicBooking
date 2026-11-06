@@ -59,7 +59,9 @@
     "clinic_deactivated": "The doctor no longer works at this clinic.",
     "slot_changed": "The new appointment length was scheduled.",
     "hours_saved": "The working hours were saved.",
-    "specialties_updated": "The specialties were saved."
+    "specialties_updated": "The specialties were saved.",
+    "leave_added": "Leave added.",
+    "leave_removed": "Leave day removed."
   },
   "form": {
     "title_new": "New doctor",
@@ -172,7 +174,9 @@
     "clinics": "Clinics",
     "clinics_named": "Clinics of {{ name }}",
     "delete": "Delete",
-    "delete_named": "Delete {{ name }}"
+    "delete_named": "Delete {{ name }}",
+    "leave": "Leave days",
+    "leave_named": "Leave days of {{ name }}"
   },
   "edit": {
     "names_title": "Names",
@@ -181,5 +185,24 @@
   "specialties_page": {
     "title": "Specialties"
   },
-  "appointments_cancelled": "Upcoming appointments that will be cancelled: {{ count }}."
+  "appointments_cancelled": "Upcoming appointments that will be cancelled: {{ count }}.",
+  "leave": {
+    "title": "Leave days",
+    "explain": "A leave day is a whole day on which the doctor works at no clinic.",
+    "read_only": "You can view these days. Only someone who manages this doctor in one of the doctor's clinics can change them.",
+    "upcoming": "Upcoming leave days",
+    "none": "No upcoming leave days.",
+    "remove": "Remove",
+    "remove_named": "Remove the leave day {{ date }}",
+    "add_title": "Add leave",
+    "add_hint": "From today onwards, at most {{ count }} days at a time.",
+    "from": "From",
+    "to": "To",
+    "add": "Add leave",
+    "confirm": {
+      "title": "Cancel the appointments on these days?",
+      "confirm": "Cancel the appointments and add the leave",
+      "cancel": "Back"
+    }
+  }
 }
