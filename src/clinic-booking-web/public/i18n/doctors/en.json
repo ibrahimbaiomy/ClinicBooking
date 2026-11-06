@@ -124,14 +124,16 @@
       "message": "The doctor will be marked as no longer working at {{ name }}. The working hours there are kept and can be used again if the doctor returns.",
       "confirm": "Deactivate",
       "deactivating": "Deactivating…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "confirm_cancel": "Cancel the appointments and deactivate"
     },
     "delete_dialog": {
       "title": "Delete this doctor?",
       "message": "This will delete the doctor:",
       "confirm": "Delete",
       "deleting": "Deleting…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "confirm_cancel": "Cancel the appointments and delete"
     }
   },
   "hours": {
@@ -150,7 +152,8 @@
     "cancel": "Cancel",
     "invalid": "Some periods need attention. Check the marked fields.",
     "required": "Enter a time.",
-    "other_clinic": "Overlaps the doctor's hours at {{ clinic }}."
+    "other_clinic": "Overlaps the doctor's hours at {{ clinic }}.",
+    "stranded": "Upcoming appointments that would no longer fit these hours: {{ count }}. Move or cancel them first."
   },
   "days": {
     "sunday": "Sunday",
@@ -177,5 +180,6 @@
   },
   "specialties_page": {
     "title": "Specialties"
-  }
+  },
+  "appointments_cancelled": "Upcoming appointments that will be cancelled: {{ count }}."
 }

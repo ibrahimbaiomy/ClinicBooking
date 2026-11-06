@@ -41,6 +41,8 @@ export const NAME_MAX_LENGTH = 100;
 const CONFLICT_KEY = 'error.concurrency.conflict';
 const NAME_KEY = /^error\.doctor\.name_(ar|en)_/;
 const NOT_FUTURE_KEY = 'error.doctor.effective_from_not_future';
+/** A new duration must start after the doctor's last booked appointment (D43, D66): shown on the date field. */
+const BEFORE_LAST_APPOINTMENT_KEY = 'error.doctor.effective_from_before_last_appointment';
 
 type LoadState = 'loading' | 'ready' | 'notFound' | 'notAllowed' | 'error';
 
@@ -293,7 +295,7 @@ export class DoctorEditPage {
     for (const [name, keys] of Object.entries(error.fieldErrors)) {
       if (name === 'slotMinutes' || name === 'effectiveFrom') keys.forEach((key) => place(name, key));
     }
-    if (errors.length === 0 && error.key === NOT_FUTURE_KEY) {
+    if (errors.length === 0 && (error.key === NOT_FUTURE_KEY || error.key === BEFORE_LAST_APPOINTMENT_KEY)) {
       place('effectiveFrom', error.key);
     }
     if (errors.length === 0) {

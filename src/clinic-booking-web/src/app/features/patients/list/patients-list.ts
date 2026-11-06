@@ -113,6 +113,8 @@ export class PatientsList {
   protected readonly pendingDelete = signal<RowView | null>(null);
   protected readonly deleting = signal(false);
   protected readonly deleteErrorKey = signal<string | null>(null);
+  /** Upcoming appointments the delete will cancel, once the API has said so (409, D66); null before. */
+  protected readonly deleteCancelCount = signal<number | null>(null);
 
   private readonly pageResult = computed(() => {
     const result = this.displayed();
@@ -242,6 +244,7 @@ export class PatientsList {
 
   protected askDelete(row: RowView): void {
     this.deleteErrorKey.set(null);
+    this.deleteCancelCount.set(null);
     this.pendingDelete.set(row);
   }
 
@@ -257,7 +260,7 @@ export class PatientsList {
 
     this.deleting.set(true);
     try {
-      await firstValueFrom(this.api.delete(row.id));
+      await firstValueFrom(this.api.delete(row.id, this.deleteCancelCount() !== null));
       this.toasts.showToast('patients.flash.deleted');
       this.finishDelete();
     } catch (error: unknown) {
@@ -266,8 +269,12 @@ export class PatientsList {
         // Already deleted elsewhere: the outcome is what the user wanted.
         this.toasts.showToast('patients.flash.already_deleted');
         this.finishDelete();
+      } else if (failure.key === 'error.patient.has_future_appointments' && failure.appointmentCount !== null) {
+        // The dialog asks again with the count; confirming resends with the flag (D66).
+        this.deleteErrorKey.set(null);
+        this.deleteCancelCount.set(failure.appointmentCount);
       } else {
-        // Stays in the dialog, translated (a Phase 2 refusal for future appointments included, D63).
+        // Any other failure stays in the dialog, translated.
         this.deleteErrorKey.set(this.messages.forError(failure));
       }
     } finally {

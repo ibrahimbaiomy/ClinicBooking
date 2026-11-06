@@ -196,6 +196,17 @@ describe('DoctorEditPage (D64)', () => {
       expect(toastKeys()).toContain('doctors.flash.slot_changed');
     });
 
+    it('a date before the last booked appointment (422, D66) goes on the date field', async () => {
+      await open();
+      await type('doctor-slot-date', '2099-01-01');
+
+      await submit('doctor-slot-form');
+      flushProblem(http.expectOne(`${URL}/slot-durations`), 422, 'error.doctor.effective_from_before_last_appointment');
+      await settle();
+
+      expect(text('#doctor-slot-date-error')).toBe(ar.error.doctor.effective_from_before_last_appointment);
+    });
+
     it('is independent of the names: a names conflict does not block it, and its error does not touch the names', async () => {
       await open();
       await type('doctor-name-en', 'Mine');

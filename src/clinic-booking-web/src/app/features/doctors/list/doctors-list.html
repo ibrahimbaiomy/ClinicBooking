@@ -327,10 +327,17 @@
     <p class="font-medium"><bdi lang="ar" dir="rtl">{{ row.nameAr }}</bdi></p>
     <p class="font-medium"><bdi lang="en" dir="ltr">{{ row.nameEn }}</bdi></p>
   }
+  @if (deleteCancelCount(); as count) {
+    <p class="delete-cancel-count rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+      {{ 'doctors.appointments_cancelled' | transloco: { count } }}
+    </p>
+  }
   <span cbDialogCancel>{{ 'doctors.detail.delete_dialog.cancel' | transloco }}</span>
   <span cbDialogConfirm>
     @if (deleting()) {
       {{ 'doctors.detail.delete_dialog.deleting' | transloco }}
+    } @else if (deleteCancelCount() !== null) {
+      {{ 'doctors.detail.delete_dialog.confirm_cancel' | transloco }}
     } @else {
       {{ 'doctors.detail.delete_dialog.confirm' | transloco }}
     }

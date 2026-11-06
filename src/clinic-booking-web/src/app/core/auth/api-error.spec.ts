@@ -21,7 +21,46 @@ describe('parseApiError', () => {
       conflictingClinicId: null,
       matchCount: null,
       matches: [],
+      appointmentCount: null,
+      overlaps: [],
     });
+  });
+
+  it('reads the appointment count of a confirm-and-cancel 409 (D66)', () => {
+    const error = parseApiError(response(409, { title: 'error.doctor.has_future_appointments', appointmentCount: 3 }));
+
+    expect(error.appointmentCount).toBe(3);
+    expect(error.overlaps).toEqual([]);
+  });
+
+  it('reads the overlapping appointments of a patient-overlap 409, dropping malformed ones (D66)', () => {
+    const error = parseApiError(
+      response(409, {
+        title: 'error.appointment.patient_overlap',
+        matchCount: 3,
+        matches: [
+          {
+            startUtc: '2026-07-02T07:00:00+00:00',
+            endUtc: '2026-07-02T07:20:00+00:00',
+            doctor: { id: 4, nameAr: 'د', nameEn: 'D' },
+            clinic: { id: '5', nameAr: 'ع', nameEn: 'C' },
+          },
+          { startUtc: '2026-07-02T07:00:00+00:00', endUtc: 'x', doctor: { id: 4, nameAr: 'د' }, clinic: null },
+          'nonsense',
+        ],
+      }),
+    );
+
+    expect(error.matchCount).toBe(3);
+    expect(error.overlaps).toEqual([
+      {
+        startUtc: '2026-07-02T07:00:00+00:00',
+        endUtc: '2026-07-02T07:20:00+00:00',
+        doctor: { id: '4', nameAr: 'د', nameEn: 'D' },
+        clinic: { id: '5', nameAr: 'ع', nameEn: 'C' },
+      },
+    ]);
+    expect(error.matches).toEqual([]); // not phone matches
   });
 
   it('reads the matches and their count of a duplicate-phone 409 (D63)', () => {

@@ -30,6 +30,31 @@ export interface ApiError {
    * screen, never logged or stored.
    */
   matches: PhoneMatch[];
+  /**
+   * A confirm-and-cancel 409 or the stranded-hours 422 (D66): how many upcoming appointments are concerned, or
+   * null.
+   */
+  appointmentCount: number | null;
+  /**
+   * The patient-overlap 409 (D66): the overlapping appointments in clinics the caller may read; empty otherwise
+   * (`matchCount` still counts them all).
+   */
+  overlaps: OverlapMatch[];
+}
+
+/** A named thing the API sends with an id and both names (a doctor or a clinic). */
+export interface NamedRef {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+/** Another appointment of the patient at an overlapping time (D66). */
+export interface OverlapMatch {
+  startUtc: string;
+  endUtc: string;
+  doctor: NamedRef;
+  clinic: NamedRef;
 }
 
 /** A patient that already has the phone being saved (D63). */
@@ -63,6 +88,8 @@ export function parseApiError(error: unknown): ApiError {
   result.conflictingClinicId = readCount(problem['conflictingClinicId']);
   result.matchCount = readCount(problem['matchCount']);
   result.matches = readMatches(problem['matches']);
+  result.overlaps = readOverlaps(problem['matches']);
+  result.appointmentCount = readCount(problem['appointmentCount']);
 
   const errors = problem['errors'];
   if (isRecord(errors)) {
@@ -87,6 +114,8 @@ function build(kind: ApiError['kind'], status: number, key: string): ApiError {
     conflictingClinicId: null,
     matchCount: null,
     matches: [],
+    appointmentCount: null,
+    overlaps: [],
   };
 }
 
@@ -99,6 +128,27 @@ function readMatches(value: unknown): PhoneMatch[] {
     const { name, phone } = item;
     return id !== null && typeof name === 'string' && typeof phone === 'string' ? [{ id: String(id), name, phone }] : [];
   });
+}
+
+/** Well-formed overlaps only (two instants, a doctor and a clinic); a phone match is not one and is dropped. */
+function readOverlaps(value: unknown): OverlapMatch[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item: unknown) => {
+    if (!isRecord(item)) return [];
+    const { startUtc, endUtc } = item;
+    const doctor = readNamed(item['doctor']);
+    const clinic = readNamed(item['clinic']);
+    return typeof startUtc === 'string' && typeof endUtc === 'string' && doctor !== null && clinic !== null
+      ? [{ startUtc, endUtc, doctor, clinic }]
+      : [];
+  });
+}
+
+function readNamed(value: unknown): NamedRef | null {
+  if (!isRecord(value)) return null;
+  const id = readCount(value['id']);
+  const { nameAr, nameEn } = value;
+  return id !== null && typeof nameAr === 'string' && typeof nameEn === 'string' ? { id: String(id), nameAr, nameEn } : null;
 }
 
 /** A non-negative safe integer, sent as a number or (int64) as a digit string; anything else is absent. */

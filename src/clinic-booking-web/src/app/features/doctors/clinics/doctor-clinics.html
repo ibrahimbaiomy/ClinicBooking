@@ -187,10 +187,17 @@
   @if (pendingDeactivate(); as row) {
     <p>{{ 'doctors.detail.deactivate_dialog.message' | transloco: { name: row.label } }}</p>
   }
+  @if (deactivateCancelCount(); as count) {
+    <p class="deactivate-cancel-count rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+      {{ 'doctors.appointments_cancelled' | transloco: { count } }}
+    </p>
+  }
   <span cbDialogCancel>{{ 'doctors.detail.deactivate_dialog.cancel' | transloco }}</span>
   <span cbDialogConfirm>
     @if (busyRow() !== null) {
       {{ 'doctors.detail.deactivate_dialog.deactivating' | transloco }}
+    } @else if (deactivateCancelCount() !== null) {
+      {{ 'doctors.detail.deactivate_dialog.confirm_cancel' | transloco }}
     } @else {
       {{ 'doctors.detail.deactivate_dialog.confirm' | transloco }}
     }

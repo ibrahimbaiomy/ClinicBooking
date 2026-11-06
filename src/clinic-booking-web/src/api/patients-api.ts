@@ -42,7 +42,9 @@ export class PatientsApi {
     return this.http.put<Patient>(patientUrl(id), request);
   }
 
-  delete(id: number | string): Observable<void> {
-    return this.http.delete<void>(patientUrl(id));
+  /** Upcoming appointments make a 409 error.patient.has_future_appointments unless confirmed (D66). */
+  delete(id: number | string, confirmCancelAppointments = false): Observable<void> {
+    const params = confirmCancelAppointments ? new HttpParams().set('confirmCancelAppointments', 'true') : undefined;
+    return this.http.delete<void>(patientUrl(id), { params });
   }
 }

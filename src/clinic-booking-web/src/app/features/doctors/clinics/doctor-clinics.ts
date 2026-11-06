@@ -107,6 +107,8 @@ export class DoctorClinicsPage {
   protected readonly rowMessages = signal<Record<string, RowMessage>>({});
   protected readonly pendingDeactivate = signal<AssignmentView | null>(null);
   protected readonly deactivateErrorKey = signal<string | null>(null);
+  /** Upcoming appointments there the deactivation will cancel, once the API has said so (409, D66). */
+  protected readonly deactivateCancelCount = signal<number | null>(null);
 
   // ---- add a clinic
   protected readonly picking = signal(false);
@@ -171,6 +173,7 @@ export class DoctorClinicsPage {
   protected askDeactivate(row: AssignmentView): void {
     this.clearRowMessage(row.clinicId);
     this.deactivateErrorKey.set(null);
+    this.deactivateCancelCount.set(null);
     this.pendingDeactivate.set(row);
   }
 
@@ -186,7 +189,9 @@ export class DoctorClinicsPage {
 
     this.busyRow.set(row.clinicId);
     try {
-      const doctor = await firstValueFrom(this.api.deactivateClinic(this.id, row.clinicId));
+      const doctor = await firstValueFrom(
+        this.api.deactivateClinic(this.id, row.clinicId, this.deactivateCancelCount() !== null),
+      );
       this.pendingDeactivate.set(null);
       this.doctor.set(doctor);
       this.toasts.showToast('doctors.flash.clinic_deactivated');
@@ -195,6 +200,10 @@ export class DoctorClinicsPage {
       if (failure.status === 404 && failure.key === 'error.doctor.not_found') {
         this.pendingDeactivate.set(null);
         this.gone();
+      } else if (failure.key === 'error.doctor.has_future_appointments' && failure.appointmentCount !== null) {
+        // The dialog asks again with the count; confirming resends with the flag (D66).
+        this.deactivateErrorKey.set(null);
+        this.deactivateCancelCount.set(failure.appointmentCount);
       } else {
         this.deactivateErrorKey.set(this.messages.forError(failure));
       }

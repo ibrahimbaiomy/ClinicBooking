@@ -206,7 +206,7 @@
             <div id="doctor-slot-date-error" aria-live="polite">
               @if (slotForm.effectiveFrom().touched()) {
                 @for (error of slotForm.effectiveFrom().errors(); track $index) {
-                  <!-- i18n-keys: error.doctor.effective_from_required, error.doctor.effective_from_not_future, error.validation.invalid, error.unexpected -->
+                  <!-- i18n-keys: error.doctor.effective_from_required, error.doctor.effective_from_not_future, error.doctor.effective_from_before_last_appointment, error.validation.invalid, error.unexpected -->
                   <p class="mt-1 text-sm text-red-700">{{ messageKey(error.message) | transloco }}</p>
                 }
               }

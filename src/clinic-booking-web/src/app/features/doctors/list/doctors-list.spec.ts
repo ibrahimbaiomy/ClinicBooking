@@ -465,6 +465,55 @@ describe('DoctorsList (D62)', () => {
       expect(toastKeys()).toEqual([]);
     });
 
+    it('upcoming appointments (409): the dialog shows their count, and confirming resends with the flag (D66)', async () => {
+      await openWith(managerOf(1, 2));
+
+      tableActions()[3].click();
+      await settle();
+      dialogButtons()[1].click();
+      await settle();
+      flushProblem(http.expectOne({ method: 'DELETE', url: `${DOCTORS_URL}/7` }), 409, 'error.doctor.has_future_appointments', {
+        body: { appointmentCount: 3 },
+      });
+      await settle();
+
+      expect(dialog().open).toBe(true);
+      expect(dialog().querySelector('.delete-cancel-count')?.textContent).toContain('3');
+      expect(dialogButtons()[1].textContent).toContain('إلغاء المواعيد والحذف');
+      expect(dialog().querySelector('[role="alert"] p')).toBeNull(); // not an error
+
+      dialogButtons()[1].click();
+      await settle();
+      const resent = http.expectOne((r) => r.method === 'DELETE' && r.url === `${DOCTORS_URL}/7`);
+      expect(resent.request.params.get('confirmCancelAppointments')).toBe('true');
+      resent.flush(null);
+      await settle();
+
+      expect(dialog().open).toBe(false);
+      expect(toastKeys()).toContain('doctors.flash.deleted');
+      http.expectOne(isDoctors).flush(pageOfDoctors([]));
+    });
+
+    it('the first delete request carries no confirmation; reopening the dialog forgets the count', async () => {
+      await openWith(managerOf(1, 2));
+
+      tableActions()[3].click();
+      await settle();
+      dialogButtons()[1].click();
+      await settle();
+      const first = http.expectOne({ method: 'DELETE', url: `${DOCTORS_URL}/7` });
+      expect(first.request.params.has('confirmCancelAppointments')).toBe(false);
+      flushProblem(first, 409, 'error.doctor.has_future_appointments', { body: { appointmentCount: 2 } });
+      await settle();
+      dialogButtons()[0].click(); // Cancel
+      await settle();
+
+      tableActions()[3].click();
+      await settle();
+      expect(dialog().querySelector('.delete-cancel-count')).toBeNull();
+      expect(dialogButtons()[1].textContent?.trim()).toBe('حذف');
+    });
+
     it('a doctor already deleted elsewhere (404) closes the dialog with "already deleted" and reloads', async () => {
       await openWith(managerOf(1, 2));
 

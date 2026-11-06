@@ -96,6 +96,9 @@ interface RowView {
  * filters, paging and sort all live in the URL (D53). The status filter means "active in that clinic",
  * so it is enabled only once a clinic is chosen (error.doctor.is_active_requires_clinic, D61).
  */
+/** The doctor has upcoming appointments (D66): the dialog asks again with their count. */
+const HAS_FUTURE_APPOINTMENTS_KEY = 'error.doctor.has_future_appointments';
+
 @Component({
   selector: 'cb-doctors-list',
   imports: [Action, NgTemplateOutlet, RouterLink, TranslocoPipe, IntlPipe, SortButton, Pager, FilterPanel, ConfirmDialog],
@@ -338,9 +341,12 @@ export class DoctorsList {
   protected readonly pendingDelete = signal<RowView | null>(null);
   protected readonly deleting = signal(false);
   protected readonly deleteErrorKey = signal<string | null>(null);
+  /** Upcoming appointments the delete will cancel, once the API has said so (409, D66); null before. */
+  protected readonly deleteCancelCount = signal<number | null>(null);
 
   protected askDelete(row: RowView): void {
     this.deleteErrorKey.set(null);
+    this.deleteCancelCount.set(null);
     this.pendingDelete.set(row);
   }
 
@@ -356,7 +362,8 @@ export class DoctorsList {
 
     this.deleting.set(true);
     try {
-      await firstValueFrom(this.api.delete(row.id));
+      // After the 409 the user has seen how many appointments go; confirming resends with the flag (D66).
+      await firstValueFrom(this.api.delete(row.id, this.deleteCancelCount() !== null));
       this.toasts.showToast('doctors.flash.deleted');
       this.finishDelete();
     } catch (error: unknown) {
@@ -365,6 +372,9 @@ export class DoctorsList {
         // Already deleted elsewhere: the outcome is what the user wanted.
         this.toasts.showToast('doctors.flash.already_deleted');
         this.finishDelete();
+      } else if (failure.key === HAS_FUTURE_APPOINTMENTS_KEY && failure.appointmentCount !== null) {
+        this.deleteErrorKey.set(null);
+        this.deleteCancelCount.set(failure.appointmentCount);
       } else {
         // error.doctor.all_clinics_required and every other failure stay in the dialog (D62).
         this.deleteErrorKey.set(this.messages.forError(failure));

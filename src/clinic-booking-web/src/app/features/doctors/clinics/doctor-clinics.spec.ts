@@ -204,6 +204,30 @@ describe('DoctorClinicsPage (D62, D64)', () => {
       expect(row(1).textContent).toContain(dar.assignment.inactive);
       expect(toastKeys()).toContain('doctors.flash.clinic_deactivated');
     });
+
+    it('upcoming appointments there (409): the dialog shows their count; confirming resends with the flag (D66)', async () => {
+      await open();
+
+      await click(row(1).querySelector<HTMLButtonElement>('.deactivate'));
+      await click(dialogButtons()[1]);
+      const first = http.expectOne(`${URL}/clinics/1/deactivate`);
+      expect(first.request.body).toBeNull();
+      flushProblem(first, 409, 'error.doctor.has_future_appointments', { body: { appointmentCount: 4 } });
+      await settle();
+
+      expect(dialog().open).toBe(true);
+      expect(dialog().querySelector('.deactivate-cancel-count')?.textContent).toContain('4');
+      expect(dialogButtons()[1].textContent).toContain(dar.detail.deactivate_dialog.confirm_cancel);
+
+      await click(dialogButtons()[1]);
+      const resent = http.expectOne(`${URL}/clinics/1/deactivate`);
+      expect(resent.request.body).toEqual({ confirmCancelAppointments: true });
+      resent.flush({ ...AHMED, clinics: [{ ...NILE_AT, isActive: false }, NOOR_AT] });
+      await settle();
+
+      expect(dialog().open).toBe(false);
+      expect(toastKeys()).toContain('doctors.flash.clinic_deactivated');
+    });
   });
 
   describe('adding a clinic', () => {

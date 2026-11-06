@@ -8,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Action } from './action';
+import { Action, ActionKind } from './action';
 import { IconName } from './icons';
 
 /**
@@ -36,9 +36,10 @@ export class ConfirmDialog {
   /**
    * The confirm button (D65): 'delete' is the red outline with the trash icon (a delete dialog); 'danger' is the
    * red outline for the other confirmations, with `confirmIcon` naming what it does (deactivate pause-circle,
-   * disable person-slash, reset password key, removing your own users.manage shield-slash).
+   * disable person-slash, reset password key, removing your own users.manage shield-slash). Any other action kind
+   * is allowed too (D67: Completed is green with check-circle).
    */
-  readonly confirmKind = input<'delete' | 'danger'>('danger');
+  readonly confirmKind = input<ActionKind>('danger');
   readonly confirmIcon = input<IconName | null>(null);
 
   readonly confirmed = output<void>();

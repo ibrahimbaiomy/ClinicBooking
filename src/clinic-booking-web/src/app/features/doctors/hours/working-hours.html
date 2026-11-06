@@ -86,8 +86,8 @@
         }
         @if (formErrorKey(); as key) {
           <div id="hours-error" class="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-            <!-- i18n-keys: doctors.hours.invalid, doctors.hours.other_clinic, error.doctor.periods_overlap, error.doctor.period_overlaps_other_clinic, error.doctor.period_shorter_than_slot, error.unexpected -->
-            <p>{{ key | transloco: { clinic: formErrorClinic() } }}</p>
+            <!-- i18n-keys: doctors.hours.invalid, doctors.hours.other_clinic, doctors.hours.stranded, error.doctor.hours_strand_appointments, error.doctor.periods_overlap, error.doctor.period_overlaps_other_clinic, error.doctor.period_shorter_than_slot, error.unexpected -->
+            <p>{{ key | transloco: { clinic: formErrorClinic(), count: formErrorCount() } }}</p>
             @if (correlationId(); as id) {
               <p class="mt-1 text-xs" dir="ltr">{{ 'doctors.correlation' | transloco: { id: id } }}</p>
             }

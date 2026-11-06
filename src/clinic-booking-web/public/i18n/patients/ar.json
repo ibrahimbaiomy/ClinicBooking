@@ -38,7 +38,9 @@
     "message": "سيتم حذف المريض:",
     "confirm": "حذف",
     "deleting": "جارٍ الحذف…",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "appointments_cancelled": "عدد المواعيد القادمة التي ستُلغى: {{ count }}.",
+    "confirm_cancel": "إلغاء المواعيد والحذف"
   },
   "flash": {
     "saved_created": "تمت إضافة المريض.",

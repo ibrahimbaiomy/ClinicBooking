@@ -38,7 +38,9 @@
     "message": "This will delete the patient:",
     "confirm": "Delete",
     "deleting": "Deleting…",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "appointments_cancelled": "Upcoming appointments that will be cancelled: {{ count }}.",
+    "confirm_cancel": "Cancel the appointments and delete"
   },
   "flash": {
     "saved_created": "The patient was added.",

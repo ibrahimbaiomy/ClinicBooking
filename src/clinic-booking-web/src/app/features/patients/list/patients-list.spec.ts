@@ -157,4 +157,32 @@ describe('PatientsList (D63)', () => {
     expect(dialog().open).toBe(false);
     expect(toastKeys()).toContain('patients.flash.deleted');
   });
+
+  it('upcoming appointments (409): the dialog shows their count; confirming resends with the flag (D66)', async () => {
+    await openWith([SARA]);
+
+    one<HTMLButtonElement>('table tbody button')!.click();
+    await settle();
+    dialogButtons()[1].click();
+    await settle();
+    const first = http.expectOne({ method: 'DELETE', url: `${PATIENTS_URL}/1` });
+    expect(first.request.params.has('confirmCancelAppointments')).toBe(false);
+    flushProblem(first, 409, 'error.patient.has_future_appointments', { body: { appointmentCount: 2 } });
+    await settle();
+
+    expect(dialog().open).toBe(true);
+    expect(dialog().querySelector('.delete-cancel-count')?.textContent).toContain('2');
+    expect(dialogButtons()[1].textContent).toContain(par.delete.confirm_cancel);
+
+    dialogButtons()[1].click();
+    await settle();
+    const resent = http.expectOne((r) => r.method === 'DELETE' && r.url === `${PATIENTS_URL}/1`);
+    expect(resent.request.params.get('confirmCancelAppointments')).toBe('true');
+    resent.flush(null);
+    await settle();
+    http.expectOne(isList).flush(pageOfPatients([]));
+    await settle();
+    expect(dialog().open).toBe(false);
+    expect(toastKeys()).toContain('patients.flash.deleted');
+  });
 });

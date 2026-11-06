@@ -13,6 +13,8 @@ export type DoctorSpecialty = Doctor['specialties'][number];
 export type WorkingHours = ResponseBody<'/api/doctors/{id}/clinics/{clinicId}/working-hours', 'get', 200>;
 export type ReplaceWorkingHoursRequest = RequestBody<'/api/doctors/{id}/clinics/{clinicId}/working-hours', 'put'>;
 export type ChangeSlotDurationRequest = RequestBody<'/api/doctors/{id}/slot-durations', 'post'>;
+export type LeaveDays = ResponseBody<'/api/doctors/{id}/leave-days', 'get', 200>;
+export type AddLeaveDaysRequest = RequestBody<'/api/doctors/{id}/leave-days', 'post'>;
 
 const BASE = '/api/doctors';
 
@@ -48,8 +50,13 @@ export class DoctorsApi {
     return this.http.put<Doctor>(doctorUrl(id), request);
   }
 
-  delete(id: number | string): Observable<void> {
-    return this.http.delete<void>(doctorUrl(id));
+  /**
+   * Soft delete. Upcoming appointments make a 409 error.doctor.has_future_appointments with their count unless
+   * `confirmCancelAppointments` cancels them in the same transaction (D66).
+   */
+  delete(id: number | string, confirmCancelAppointments = false): Observable<void> {
+    const params = confirmCancelAppointments ? new HttpParams().set('confirmCancelAppointments', 'true') : undefined;
+    return this.http.delete<void>(doctorUrl(id), { params });
   }
 
   /** Schedules a new slot duration; it replaces a pending one. */
@@ -65,8 +72,12 @@ export class DoctorsApi {
     return this.http.post<Doctor>(`${clinicUrl(id, clinicId)}/activate`, null);
   }
 
-  deactivateClinic(id: number | string, clinicId: number | string): Observable<Doctor> {
-    return this.http.post<Doctor>(`${clinicUrl(id, clinicId)}/deactivate`, null);
+  /** Upcoming appointments there make a 409 unless `confirmCancelAppointments` cancels them (D66). */
+  deactivateClinic(id: number | string, clinicId: number | string, confirmCancelAppointments = false): Observable<Doctor> {
+    return this.http.post<Doctor>(
+      `${clinicUrl(id, clinicId)}/deactivate`,
+      confirmCancelAppointments ? { confirmCancelAppointments: true } : null,
+    );
   }
 
   getWorkingHours(id: number | string, clinicId: number | string): Observable<WorkingHours> {
@@ -80,5 +91,19 @@ export class DoctorsApi {
     request: ReplaceWorkingHoursRequest,
   ): Observable<WorkingHours> {
     return this.http.put<WorkingHours>(`${clinicUrl(id, clinicId)}/working-hours`, request);
+  }
+
+  /** Leave days from `from` to `to` ("YYYY-MM-DD", at most 366 days). Open to any signed-in user (D66). */
+  listLeaveDays(id: number | string, from: string, to: string): Observable<LeaveDays> {
+    return this.http.get<LeaveDays>(`${doctorUrl(id)}/leave-days`, { params: new HttpParams().set('from', from).set('to', to) });
+  }
+
+  /** Leave on a range (at most 60 days, from today); a 409 with the count asks to confirm cancellations (D66). */
+  addLeaveDays(id: number | string, request: AddLeaveDaysRequest): Observable<LeaveDays> {
+    return this.http.post<LeaveDays>(`${doctorUrl(id)}/leave-days`, request);
+  }
+
+  removeLeaveDay(id: number | string, date: string): Observable<void> {
+    return this.http.delete<void>(`${doctorUrl(id)}/leave-days/${encodeURIComponent(date)}`);
   }
 }

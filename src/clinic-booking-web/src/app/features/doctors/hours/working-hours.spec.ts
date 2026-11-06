@@ -232,6 +232,15 @@ describe('WorkingHoursPage (D62)', () => {
       expect(errorsOf(periodsOf(1)[0])).toBe(dar.hours.other_clinic.replace('{{ clinic }}', 'عيادة النور'));
     });
 
+    it('appointments the new hours would strand (422) are form-level with their count (D66)', async () => {
+      await open();
+
+      flushProblem((await save())!, 422, 'error.doctor.hours_strand_appointments', { body: { appointmentCount: 2 } });
+      await settle();
+
+      expect(text('#hours-error')).toBe(dar.hours.stranded.replace('{{ count }}', '2'));
+    });
+
     it('a 422 that names no period is form-level', async () => {
       await open();
 

@@ -29,6 +29,8 @@ type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
 
 const CONFLICT_KEY = 'error.concurrency.conflict';
 const OTHER_CLINIC_KEY = 'error.doctor.period_overlaps_other_clinic';
+/** New hours would leave upcoming appointments off the grid (D66): shown form-level with their count. */
+const STRANDED_KEY = 'error.doctor.hours_strand_appointments';
 const REQUIRED_KEY = 'doctors.hours.required';
 
 /** Messages of one displayed period: per input, and for a rule (422) about the whole period. */
@@ -77,6 +79,7 @@ export class WorkingHoursPage {
   protected readonly errors = signal<Record<number, PeriodErrors>>({});
   protected readonly formErrorKey = signal<string | null>(null);
   protected readonly formErrorClinic = signal<string | null>(null);
+  protected readonly formErrorCount = signal<number | null>(null);
   protected readonly correlationId = signal<string | null>(null);
   protected readonly saving = signal(false);
   private readonly toasts = inject(ToastService);
@@ -168,6 +171,7 @@ export class WorkingHoursPage {
     event.preventDefault();
     this.formErrorKey.set(null);
     this.formErrorClinic.set(null);
+    this.formErrorCount.set(null);
     this.correlationId.set(null);
 
     // The only client rule: every time is entered. The rest is the server's (D62).
@@ -280,6 +284,9 @@ export class WorkingHoursPage {
     } else if (error.status === 404) {
       this.loadErrorKey.set(this.messages.forError(error));
       this.loadState.set('notFound');
+    } else if (error.key === STRANDED_KEY && error.appointmentCount !== null) {
+      this.formErrorKey.set('doctors.hours.stranded');
+      this.formErrorCount.set(error.appointmentCount);
     } else if (Object.keys(found).length === 0) {
       this.formErrorKey.set(rule.key);
       this.formErrorClinic.set(rule.clinic);
